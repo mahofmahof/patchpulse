@@ -4,316 +4,1357 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
-<title>PatchPulse — PR Review Cockpit</title>
+<meta name="description" content="PatchPulse — Review the change before it ships. Zero-dependency parallel PR security, invariant, and missing-test audits on Fireworks Ultra-Fast.">
+<title>PatchPulse — Zero-Dependency PR Security &amp; Invariant Audits</title>
 <style nonce="__CSP_NONCE__">
 :root {
   color-scheme: dark;
-  --bg:#0a0c0f; --surface:#11151b; --inset:#0d1014; --edge:#222a35;
-  --ink:#f4f2ee; --muted:#a4adb8; --quiet:#818d9a;
-  --orange:#ff5a1f; --mint:#10b981; --red:#ef4444; --amber:#f59e0b;
-  --mono:ui-monospace,SFMono-Regular,Consolas,'Liberation Mono',monospace;
+  --bg: #09090B;
+  --surface: #121215;
+  --inset: #18181B;
+  --border: #27272A;
+  --border-hover: #3F3F46;
+  --text: #FAFAFA;
+  --muted: #A1A1AA;
+  --subtle: #71717A;
+  --orange: #F97316;
+  --orange-hover: #FB923C;
+  --mint: #10B981;
+  --red: #EF4444;
+  --amber: #F59E0B;
+  --sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --radius: 12px;
+  --radius-sm: 8px;
 }
-* { box-sizing:border-box; }
-[hidden] { display:none!important; }
-body { margin:0; color:var(--ink); background-color:var(--bg); background-image:radial-gradient(#26303c 0.7px,transparent 0.7px); background-size:20px 20px; font:16px/1.6 system-ui,sans-serif; font-variant-numeric:tabular-nums; }
-.wrap { width:min(1240px,calc(100% - 48px)); margin-inline:auto; }
-.mono,.tag,.connection,.section-index,.eyebrow,.status,.preset small,.field label,.stats,.meta,.pass small,.severity,.summary-strip,.race,.timeline,code,pre { font-family:var(--mono); }
-button,input,select,textarea { font:inherit; color:inherit; border:1px solid var(--edge); border-radius:0; background:var(--inset); min-width:0; }
-button,select,summary { cursor:pointer; }
-button { padding:.53rem .76rem; }
-button:hover:not(:disabled),select:hover { border-color:var(--orange); }
-button:disabled { opacity:.48; cursor:not-allowed; }
-:focus-visible { outline:2px solid var(--orange); outline-offset:3px; }
-input,textarea { width:100%; padding:.65rem .78rem; font:13px/1.5 var(--mono); }
-input::placeholder,textarea::placeholder { color:var(--quiet); }
-textarea { min-height:8rem; resize:vertical; }
-.topbar { background:var(--bg); border-bottom:1px solid var(--edge); }
-.top { min-height:64px; display:flex; align-items:center; justify-content:space-between; gap:.7rem 1.2rem; flex-wrap:wrap; padding:.6rem 0; }
-.brand,.tools,.actions { display:flex; align-items:center; flex-wrap:wrap; gap:.72rem; }
-.brand { font-size:1.02rem; font-weight:850; letter-spacing:.06em; }
-.mark { display:grid; place-items:center; width:33px; height:33px; background:#281711; color:var(--orange); border:1px solid #67321e; }
-.mark svg { width:23px; }
-.tag { border-left:1px solid var(--edge); padding-left:.8rem; color:var(--quiet); font-size:.67rem; font-weight:500; }
-.connection { display:inline-flex; align-items:center; gap:.5rem; color:var(--muted); font-size:.68rem; }
-.connection::before { content:''; width:7px; height:7px; flex:none; border-radius:50%; background:var(--quiet); }
-.connection.connected::before { background:var(--mint); box-shadow:0 0 0 3px #10b98126; }
-#model { max-width:100%; padding:.44rem .62rem; font:12px var(--mono); }
-main { padding:1.65rem 0 2.2rem; }
-.hero { display:flex; justify-content:space-between; align-items:center; gap:2rem; margin-bottom:1.2rem; }
-.eyebrow,.section-index { font-size:.95rem; letter-spacing:.09em; color:var(--orange); font-weight:800; }
-.eyebrow { margin:0; display:flex; align-items:center; gap:.55rem; }
-.eyebrow::before { content:''; width:17px; height:2px; background:var(--orange); }
-.hero h1 { font-size:clamp(2.45rem,5.15vw,4.85rem); letter-spacing:-.076em; line-height:1; margin:.45rem 0 .68rem; font-weight:790; }
-.hero h1 span { color:var(--orange); }
-.hero .muted { margin:0; font-size:clamp(.88rem,1.2vw,1rem); }
-.schematic { width:245px; flex:none; color:var(--quiet); }
-.schematic text { font:10px var(--mono); fill:currentColor; letter-spacing:.07em; }
-.surface,.pass { background:var(--surface); border:1px solid var(--edge); min-width:0; }
-.cap { display:flex; justify-content:space-between; align-items:center; gap:.55rem 1rem; flex-wrap:wrap; min-height:46px; padding:.62rem 1rem; border-bottom:1px solid var(--edge); }
-.cap h2 { font:800 1.02rem var(--mono); text-transform:uppercase; letter-spacing:.06em; margin:0; }
-.cap .section-index { margin-right:.55rem; }
-.cap-note { font: .82rem var(--mono); color:var(--muted); }
-.intake { padding:.9rem 1rem .85rem; }
-.inputline { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:.6rem; align-items:end; }
-.field { display:grid; gap:.4rem; min-width:0; }
-.field label { font-size:.88rem; color:var(--muted); font-weight:600; }
-.primary { background:var(--orange); border-color:var(--orange); color:var(--bg); font-weight:850; font-size:.98rem; min-height:44px; padding-inline:1.25rem; }
-.primary:hover:not(:disabled) { background:#ff7a4d; }
-.presets { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.55rem; margin-top:.72rem; }
-.preset { text-align:left; font-size:.95rem; font-weight:700; padding:.65rem .85rem; display:flex; align-items:baseline; flex-wrap:wrap; gap:.2rem .5rem; }
-.preset small { color:var(--muted); font-size:.8rem; font-weight:400; }
-.presets:empty { display:none; }
-.sourcefoot { display:flex; align-items:center; flex-wrap:wrap; gap:.45rem 1.1rem; margin-top:.72rem; }
-.sourcefoot label,.sourcefoot summary { color:var(--muted); font-size:.86rem; }
-.sourcefoot label { display:flex; align-items:center; gap:.3rem; margin-left:auto; }
-.sourcefoot input[type=checkbox] { width:auto; accent-color:var(--orange); }
-.sourcefoot input[type=password] { display:block; margin:.4rem 0 0; }
-#raw-block { margin:0 .85rem; }
-#raw-block:not([open]) { margin:0; }
-#raw-block summary { display:none; }
-#raw-block textarea { display:block; margin:0 0 .75rem; }
-.aux { padding:0; border:0; background:none; color:var(--muted); font-size:.86rem; text-align:left; }
-.aux:hover:not(:disabled),summary:hover { color:var(--ink); }
-.race { margin-top:.85rem; }
-.race-body { padding:.85rem 1rem; display:grid; gap:.75rem; }
-.race-lane { display:grid; grid-template-columns: minmax(0,1fr) auto; gap:.35rem .85rem; align-items:center; }
-.lane-name { font-size:.96rem; font-weight:700; }
-.lane-name b { display:inline-grid; place-items:center; width:24px; height:24px; margin-right:.5rem; border:1px solid var(--edge); background:var(--inset); color:var(--orange); }
-.race-lane.baseline .lane-name b { color:var(--muted); }
-.lane-name small { font-size:.88rem; color:var(--muted); font-weight:400; }
-.lane-data { text-align:right; color:var(--orange); font-size:.95rem; font-weight:700; }
-.baseline .lane-data { color:var(--muted); }
-.race[data-comparable] .lane-data { font-size:1.05rem; }
-.race-meter { grid-column:1/-1; position:relative; height:12px; background:var(--inset); border:1px solid var(--edge); overflow:hidden; }
-.race-meter progress { display:block; appearance:none; -webkit-appearance:none; width:100%; height:100%; border:0; color:var(--orange); background:transparent; }
-.race-meter progress::-webkit-progress-bar { background:transparent; }
-.race-meter progress::-webkit-progress-value { background:currentColor; transition:width .18s ease-out; }
-.race-meter progress::-moz-progress-bar { background:currentColor; }
-.baseline progress { color:#9aa8b8; }
-.race-meter::after { content:''; position:absolute; inset:0; background:repeating-linear-gradient(90deg,transparent 0 calc(5% - 1px),#0a0c0f 0 5%); opacity:.76; pointer-events:none; }
-.running .race-lane:first-child .race-meter { border-color:#67321e; }
-.sweep { display:none; position:absolute; inset:0; pointer-events:none; }
-.running .sweep { display:block; }
-.sweep::after { content:''; position:absolute; height:100%; width:12%; background:var(--orange); opacity:.6; animation:sweep 1.4s linear infinite; }
-@keyframes sweep { from { left:-12%; } to { left:100%; } }
-.status { margin:.65rem 0; color:var(--muted); font-size:.88rem; min-height:1.5em; }
-.status::before { content:'› '; color:var(--orange); }
-.telemetry { display:grid; grid-template-columns:minmax(0,1.3fr) minmax(0,1fr); gap:.7rem; }
-.timeline { display:grid; gap:.32rem; padding:.57rem .85rem .66rem; }
-.time-row { display:grid; grid-template-columns:91px minmax(0,1fr) 85px; align-items:center; gap:.52rem; font-size:.67rem; }
-.time-label { color:var(--muted); letter-spacing:.04em; }
-.time-value { color:var(--muted); text-align:right; }
-.time-row svg { display:block; width:100%; height:13px; overflow:visible; border:1px solid var(--edge); background:repeating-linear-gradient(to right,transparent 0 calc(25% - 1px),var(--edge) 0 25%),var(--inset); }
-.timing-bar { fill:var(--orange); }
-.time-row[data-state=live] .timing-bar { opacity:.58; }
-.time-row[data-state=done] .timing-bar { fill:var(--mint); }
-.time-row[data-state=partial] .timing-bar { fill:var(--amber); }
-.time-row[data-state=failed] .timing-bar { fill:var(--red); }
-.timing-ttft { stroke:var(--ink); stroke-width:1; vector-effect:non-scaling-stroke; }
-.axis { color:var(--quiet); }
-.timeline-note { margin:0; padding:0 .85rem .6rem; }
-.axis-values { display:flex; justify-content:space-between; white-space:nowrap; gap:.24rem; }
-.ttft-key::before { content:'│'; color:var(--ink); margin-right:.2rem; }
-.stats { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); margin:0; }
-.stats>div { padding:.48rem .72rem; }
-.stats>div:nth-child(odd) { border-right:1px solid var(--edge); }
-.stats>div:nth-child(-n+2) { border-bottom:1px solid var(--edge); }
-.stats dt { color:var(--muted); font-size:.65rem; letter-spacing:.06em; text-transform:uppercase; }
-.stats dd { margin:.12rem 0 0; font-size:clamp(.96rem,1.35vw,1.35rem); color:var(--ink); font-weight:700; line-height:1.1; }
-.stats #rate { color:var(--orange); }
-.stats .saving { color:#47d9a9; }
-.stats small { display:block; color:var(--quiet); font-size:.63rem; margin-top:.24rem; }
-.reporthead { display:flex; align-items:end; justify-content:space-between; flex-wrap:wrap; gap:.65rem; margin:.95rem 0 .64rem; }
-.reporthead h2 { margin:0; font-size:1.34rem; letter-spacing:-.04em; }
-.reporthead h2 span { vertical-align:middle; margin-right:.52rem; }
-.reporthead p { margin:.14rem 0 0; font-size:.72rem; overflow-wrap:anywhere; }
-.actions button,.entry button { font-size:.73rem; }
-.summary-strip { display:flex; flex-wrap:wrap; gap:1px; border:1px solid var(--edge); background:var(--edge); margin-bottom:.52rem; }
-.summary-strip button { flex:1 1 auto; text-align:left; border:0; color:var(--muted); background:var(--surface); font-size:.71rem; }
-.summary-strip button:hover:not(:disabled) { background:#1a1f27; }
-.summary-strip button::after { content:'↘'; float:right; margin-left:.35rem; color:var(--quiet); }
-.summary-strip strong { color:var(--ink); margin-right:.3rem; }
-#high-count:not([data-empty]) { color:#ff8787; }
-#test-count:not([data-empty]) { color:#47d9a9; }
-.panels { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.65rem; }
-.pass { min-height:115px; scroll-margin-top:1rem; }
-.pass header { display:flex; align-items:center; justify-content:space-between; gap:.4rem; padding:.65rem .74rem; background:var(--inset); border-bottom:1px solid var(--edge); }
-.pass h3 { font-size:.87rem; margin:0; }
-.pass small { color:var(--muted); font-size:.64rem; text-align:right; }
-.pass[data-state=done] small { color:#47d9a9; }
-.pass[data-state=partial] small,.pass[data-state=preview] small { color:var(--amber); }
-.pass[data-state=failed] small { color:#ff8787; }
-.channel { color:var(--orange); margin-right:.4rem; font: .65rem var(--mono); }
-.pass-body { padding:.55rem .74rem; overflow-wrap:anywhere; }
-.pass-body p { margin:.22rem 0; font-size:.8rem; }
-.entry { border-top:1px solid var(--edge); padding:.6rem 0; margin-top:.45rem; }
-.entry h4 { margin:.35rem 0; font-size:.88rem; }
-.severity { display:inline-block; padding:.13rem .38rem; font-weight:700; font-size:.63rem; border:1px solid var(--edge); background:var(--inset); color:var(--muted); }
-.severity.HIGH,.severity.CRITICAL { color:#ff8b8b; border-color:#ef44447a; background:#2c1519; }
-.severity.MEDIUM { color:#ffbd52; border-color:#f59e0b70; background:#261e11; }
-.meta,.muted { color:var(--muted); }
-.meta { font-size:.69rem; }
-.banner,.warning { color:#ffbd52; }
-.banner { background:#251b10; border:1px solid #79541e; margin:.65rem 0; padding:.55rem .74rem; }
-.warning { border-left:2px solid #79541e; padding-left:.48rem; }
-pre { margin:.45rem 0; max-height:17rem; overflow:auto; padding:.58rem; font-size:.74rem; line-height:1.62; background:var(--inset); border:1px solid var(--edge); }
-.code-keyword,.diff-hunk { color:#ff976f; }
-.code-string,.diff-add { color:#5ed6aa; }
-.code-comment { color:var(--quiet); }
-.diff-del { color:#ff8b8b; }
-.location { padding:.18rem .33rem; text-align:left; color:#ff976f; overflow-wrap:anywhere; max-width:100%; }
-.diff-view h2 { overflow-wrap:anywhere; min-width:0; scroll-margin-top:1rem; }
-.diff-view { margin-top:.65rem; scroll-margin-top:1rem; }
-.diff-view pre { margin:0; max-height:21rem; border:0; padding:.36rem 0; }
-.diff-line { display:grid; grid-template-columns:5ch 5ch minmax(max-content,1fr); min-width:max-content; padding:0 .55rem; gap:.6rem; }
-.diff-line[data-selected] { background:#392218; box-shadow:inset 3px 0 var(--orange); }
-.line-no { color:var(--quiet); text-align:right; }
-.hero { display:none; }
-.telemetry { grid-template-columns:1fr; }
-.timeline-card { display:none; }
-.summary-strip { display:none; }
-.race-body { padding:.85rem 1rem; gap:.75rem; }
-.stats { grid-template-columns:repeat(4, minmax(0, 1fr)); }
-.stats dd { font-size:1.55rem; }
-.tabs { display:flex; gap:.45rem; flex-wrap:wrap; margin:.9rem 0 .85rem; border-bottom:1px solid var(--edge); padding-bottom:.65rem; }
-.tab-btn { display:inline-flex; align-items:center; gap:.55rem; padding:.62rem 1.05rem; font:600 .88rem/1 var(--mono); background:var(--surface); border:1px solid var(--edge); color:var(--muted); }
-.tab-btn[aria-selected="true"] { background:#1c1410; border-color:var(--orange); color:var(--ink); }
-.tab-btn .tab-badge { font-size:.75rem; padding:.14rem .42rem; background:#1c232d; color:var(--mint); }
-.panels { grid-template-columns:1fr !important; }
-.pass { min-height:220px; padding:1.25rem 1.4rem; font-size:1rem; }
-.pass:not(.is-active) { display:none; }
-.pass h3 { font-size:1.15rem; }
-.pass .entry { padding:1rem 1.1rem; }
-.pass .entry h4 { font-size:1.05rem; }
-.pass pre { font-size:13.5px; line-height:1.55; padding:.9rem 1rem; }
-.term { margin:0; background:#07090c; border:1px solid var(--edge); }
-.term:not(.is-active) { display:none; }
-.term-head { display:flex; align-items:center; justify-content:space-between; gap:.75rem; padding:.55rem .95rem; background:#0d1117; border-bottom:1px solid var(--edge); font:600 .78rem/1 var(--mono); letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
-.term-dots { display:flex; align-items:center; gap:.4rem; }
-.term-dots i { display:inline-block; width:9px; height:9px; border-radius:50%; background:#2a3340; }
-.term-dots i:first-child { background:#ff5a1f; }
-.term-dots i:nth-child(2) { background:#f59e0b; }
-.term-dots i:nth-child(3) { background:#10b981; }
-.term-body { margin:0; padding:1rem 1.15rem; min-height:220px; max-height:360px; overflow:auto; font:13.5px/1.65 var(--mono); color:#cbd5e1; white-space:pre-wrap; word-break:break-word; }
-@media(max-width:760px) { .stats { grid-template-columns:repeat(2, minmax(0, 1fr)); } }
-.term-line { display:block; }
-.term-ts { color:#64748b; margin-right:.55rem; }
-.term-cmd { color:#ff5a1f; font-weight:600; }
-.term-ok { color:#10b981; }
-.term-warn { color:#f59e0b; }
-.term-err { color:#ef4444; }
-.term-cursor { display:inline-block; width:.55em; height:1em; vertical-align:-.15em; background:#ff5a1f; animation:blink 1s steps(1) infinite; }
-@keyframes blink { 50% { opacity:0; } }
-footer { background:var(--bg); color:var(--quiet); border-top:1px solid var(--edge); font-size:.72rem; padding:1rem 0 1.4rem; }
-@media(max-width:1050px) { .wrap { width:calc(100% - 48px); } .schematic { width:190px; } }
-@media(max-width:760px) {
-  .wrap { width:calc(100% - 28px); }
-  .schematic,.tag { display:none; }
-  .telemetry,.panels { grid-template-columns:1fr; }
-  .pass { min-height:0; }
-  .preset { align-content:start; }
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.6 var(--sans);
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
-@media(max-width:480px) {
-  main { padding-top:1.45rem; }
-  .hero h1 { font-size:2.58rem; }
-  .presets,.inputline { grid-template-columns:1fr; }
-  .sourcefoot label { margin-left:0; }
-  .lane-data { grid-column:1/-1; text-align:left; padding-left:1.7rem; }
-  .time-row { grid-template-columns:76px minmax(0,1fr) 72px; gap:.36rem; }
+[hidden] { display: none !important; }
+.wrap { width: min(1200px, calc(100% - 48px)); margin-inline: auto; }
+h1, h2, h3, h4, p { margin-top: 0; }
+a { color: inherit; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+button:disabled { opacity: .45; cursor: not-allowed; }
+:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
+::selection { background: rgba(249, 115, 22, .28); color: var(--text); }
+
+/* Buttons */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.2;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: border-color .15s ease, background .15s ease, color .15s ease;
 }
-@media(prefers-reduced-motion:reduce) { *,*::after { animation:none!important; transition:none!important; } }
+.btn:hover:not(:disabled) { border-color: var(--border-hover); background: #1C1C20; }
+.btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 7px; }
+.btn-primary { background: var(--orange); border-color: var(--orange); color: #09090B; font-weight: 700; }
+.btn-primary:hover:not(:disabled) { background: var(--orange-hover); border-color: var(--orange-hover); }
+.btn.is-busy { background: var(--red); border-color: var(--red); color: #FAFAFA; }
+
+/* Sticky navigation */
+.nav {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background: rgba(9, 9, 11, .86);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+}
+.nav-inner {
+  min-height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 8px 0;
+}
+.brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; flex: none; }
+.brand-mark {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--radius-sm);
+  background: rgba(249, 115, 22, .12);
+  border: 1px solid rgba(249, 115, 22, .35);
+  color: var(--orange);
+  flex: none;
+}
+.brand-name { font-size: 16px; font-weight: 700; letter-spacing: -.02em; color: var(--text); }
+.brand-pill {
+  font: 500 11px/1 var(--mono);
+  color: var(--muted);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 6px 10px;
+  white-space: nowrap;
+}
+.nav-right { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.nav-links { display: flex; align-items: center; gap: 2px; flex: none; }
+.nav-link {
+  color: var(--muted);
+  text-decoration: none;
+  font-size: 13.5px;
+  font-weight: 500;
+  padding: 6px 10px;
+  border-radius: 7px;
+  white-space: nowrap;
+  transition: color .15s ease, background .15s ease;
+}
+.nav-link:hover { color: var(--text); background: var(--surface); }
+.nav-sep { width: 1px; height: 20px; background: var(--border); margin: 0 4px; flex: none; }
+.connection {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font: 500 12px/1.2 var(--mono);
+  color: var(--muted);
+  padding: 6px 4px;
+  white-space: nowrap;
+}
+.connection::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--subtle);
+  flex: none;
+}
+.connection.connected::before { background: var(--mint); box-shadow: 0 0 0 3px rgba(16, 185, 129, .16); }
+#model {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 7px 10px;
+  font: 500 12px/1.2 var(--mono);
+  color: var(--text);
+  max-width: 250px;
+}
+#model:hover { border-color: var(--border-hover); }
+.github-link { color: var(--muted); }
+.github-link:hover:not(:disabled) { color: var(--text); }
+
+/* Hero */
+.hero { position: relative; z-index: 0; overflow: hidden; padding: 88px 0 64px; text-align: center; }
+.hero::before {
+  content: '';
+  position: absolute;
+  top: -240px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 960px;
+  height: 560px;
+  background: radial-gradient(closest-side, rgba(249, 115, 22, .16), transparent 72%);
+  pointer-events: none;
+  z-index: -2;
+}
+.hero::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, .035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, .035) 1px, transparent 1px);
+  background-size: 48px 48px;
+  -webkit-mask-image: radial-gradient(640px 300px at 50% 32%, #000 15%, transparent 100%);
+  mask-image: radial-gradient(640px 300px at 50% 32%, #000 15%, transparent 100%);
+  pointer-events: none;
+  z-index: -1;
+}
+.hero-inner { position: relative; }
+.hero-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border: 1px solid rgba(249, 115, 22, .35);
+  background: rgba(249, 115, 22, .08);
+  color: #FDBA74;
+  border-radius: 999px;
+  font: 500 12px/1.2 var(--mono);
+}
+.hero-pill::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--orange);
+  box-shadow: 0 0 10px rgba(249, 115, 22, .8);
+  flex: none;
+}
+.hero h1 {
+  margin: 24px auto 20px;
+  max-width: 940px;
+  font-size: clamp(2.5rem, 5.6vw, 4.25rem);
+  line-height: 1.06;
+  letter-spacing: -.045em;
+  font-weight: 750;
+  text-wrap: balance;
+}
+.hero h1 .accent {
+  background: linear-gradient(90deg, #F97316, #FDBA74);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.hero-sub {
+  margin: 0 auto;
+  max-width: 760px;
+  color: var(--muted);
+  font-size: 17px;
+  line-height: 1.65;
+  text-wrap: balance;
+}
+.hero-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 32px;
+}
+.cli-box {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--inset);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 6px 6px 6px 14px;
+  font: 13px/1.4 var(--mono);
+  color: var(--text);
+  max-width: 100%;
+  min-width: 0;
+}
+.cli-box .prompt { color: var(--orange); user-select: none; }
+.cli-box code { overflow-x: auto; white-space: nowrap; padding: 4px 0; min-width: 0; }
+.cli-copy { flex: none; }
+.hero-cta { padding: 11px 20px; font-size: 14px; border-radius: 10px; }
+.hero-note {
+  margin: 20px 0 0;
+  color: var(--subtle);
+  font-size: 13px;
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 8px;
+}
+.hero-note > span:last-child { min-width: 0; }
+.hero-note .dot { color: var(--mint); font-size: 9px; flex: none; }
+.hero-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  max-width: 880px;
+  margin: 48px auto 0;
+  text-align: left;
+}
+.metric-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px 24px;
+  min-width: 0;
+}
+.metric-value {
+  font: 700 24px/1.15 var(--mono);
+  letter-spacing: -.02em;
+  color: var(--text);
+}
+.metric-value.accent { color: var(--orange); }
+.metric-value small { font-size: 14px; font-weight: 600; color: var(--muted); margin-left: 2px; }
+.metric-label { margin-top: 6px; color: var(--muted); font-size: 13.5px; }
+
+/* Sections */
+.section { padding: 72px 0; scroll-margin-top: 76px; }
+.section-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 24px;
+}
+.kicker {
+  margin: 0 0 10px;
+  font: 600 11px/1 var(--mono);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--orange);
+}
+.section-head h2 {
+  margin: 0;
+  font-size: clamp(1.65rem, 2.6vw, 2.15rem);
+  line-height: 1.15;
+  letter-spacing: -.03em;
+  font-weight: 700;
+}
+.section-head p { margin: 8px 0 0; color: var(--muted); font-size: 15px; max-width: 680px; }
+.section-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font: 500 11.5px/1.2 var(--mono);
+  color: var(--muted);
+  padding: 7px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  white-space: nowrap;
+}
+.pulse-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--mint); box-shadow: 0 0 0 3px rgba(16, 185, 129, .16); }
+
+/* Banner */
+.banner {
+  margin: 0 0 16px;
+  padding: 10px 14px;
+  border: 1px solid rgba(245, 158, 11, .38);
+  border-left: 3px solid var(--amber);
+  border-radius: var(--radius-sm);
+  background: rgba(245, 158, 11, .08);
+  color: #FCD34D;
+  font-size: 13px;
+  line-height: 1.55;
+}
+.banner[data-tone="error"] {
+  border-color: rgba(239, 68, 68, .38);
+  border-left-color: var(--red);
+  background: rgba(239, 68, 68, .08);
+  color: #FCA5A5;
+}
+
+/* Telemetry strip */
+.telemetry-strip {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+  margin-bottom: 16px;
+}
+.telemetry-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.telemetry-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font: 600 11.5px/1 var(--mono);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--orange); flex: none; }
+.race-state { font: 500 10.5px/1.2 var(--mono); letter-spacing: .06em; color: var(--subtle); }
+.race {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border);
+}
+.race-lane { display: grid; gap: 8px; min-width: 0; }
+.race-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; }
+.race-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+  min-width: 0;
+}
+.race-name small { color: var(--muted); font-weight: 400; font-size: 12px; }
+.race-chip {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  border: 1px solid rgba(249, 115, 22, .35);
+  background: rgba(249, 115, 22, .12);
+  color: var(--orange);
+  font: 700 11px/1 var(--mono);
+  flex: none;
+}
+.race-lane.baseline .race-chip { border-color: var(--border); background: var(--inset); color: var(--muted); }
+.race-value { font: 600 12.5px/1.2 var(--mono); color: var(--orange); white-space: nowrap; }
+.baseline .race-value { color: var(--muted); }
+.meter {
+  position: relative;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--inset);
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+.meter progress {
+  display: block;
+  appearance: none;
+  -webkit-appearance: none;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--orange);
+}
+.meter progress::-webkit-progress-bar { background: transparent; }
+.meter progress::-webkit-progress-value { background: var(--orange); border-radius: 999px; transition: width .2s ease-out; }
+.meter progress::-moz-progress-bar { background: var(--orange); border-radius: 999px; }
+.baseline .meter progress::-webkit-progress-value { background: #52525B; }
+.baseline .meter progress::-moz-progress-bar { background: #52525B; }
+.sweep { display: none; position: absolute; inset: 0; pointer-events: none; }
+.running .race-lane:first-child .sweep { display: block; }
+.sweep::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 25%;
+  background: linear-gradient(90deg, transparent, rgba(249, 115, 22, .65), transparent);
+  animation: sweep 1.4s linear infinite;
+}
+@keyframes sweep { from { left: -25%; } to { left: 100%; } }
+.stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin: 16px 0 0;
+}
+.stat {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px 14px;
+  min-width: 0;
+}
+.stat dt {
+  color: var(--muted);
+  font: 500 10.5px/1.3 var(--mono);
+  letter-spacing: .07em;
+  text-transform: uppercase;
+}
+.stat dd {
+  margin: 6px 0 0;
+  font: 700 20px/1.15 var(--mono);
+  letter-spacing: -.02em;
+  color: var(--text);
+}
+#rate { color: var(--orange); }
+#savings.saving { color: var(--mint); }
+.stat small {
+  display: block;
+  margin-top: 4px;
+  color: var(--subtle);
+  font: 400 10.5px/1.4 var(--mono);
+  overflow-wrap: anywhere;
+}
+
+/* Split workspace */
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, .94fr) minmax(0, 1.06fr);
+  gap: 16px;
+  align-items: start;
+}
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  min-width: 0;
+}
+.panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+}
+.panel-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font: 600 11.5px/1 var(--mono);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.panel-title svg { color: var(--orange); flex: none; }
+.panel-hint { font: 400 11px/1.3 var(--mono); color: var(--subtle); }
+.panel-body { padding: 16px; display: grid; gap: 16px; }
+.panel-foot {
+  border-top: 1px solid var(--border);
+  padding: 10px 16px;
+  font: 400 11px/1.55 var(--mono);
+  color: var(--subtle);
+  overflow-wrap: anywhere;
+}
+
+/* Source panel */
+.field { display: grid; gap: 6px; min-width: 0; }
+.field label, .subhead label {
+  font: 600 11px/1.2 var(--mono);
+  letter-spacing: .07em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.pr-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+input#pr {
+  width: 100%;
+  min-width: 0;
+  height: 42px;
+  padding: 0 12px;
+  background: var(--inset);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font: 13px/1.4 var(--mono);
+  color: var(--text);
+}
+input#pr::placeholder, textarea::placeholder, input[type="password"]::placeholder { color: var(--subtle); }
+input#pr:hover, textarea:hover, input[type="password"]:hover { border-color: var(--border-hover); }
+input#pr:focus, textarea:focus, input[type="password"]:focus, select:focus { outline: none; border-color: var(--orange); box-shadow: 0 0 0 3px rgba(249, 115, 22, .14); }
+#run { min-height: 42px; padding: 0 18px; border-radius: var(--radius-sm); }
+.presets { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.presets:empty { display: none; }
+.preset {
+  display: grid;
+  gap: 3px;
+  text-align: left;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  color: var(--text);
+  transition: border-color .15s ease, background .15s ease;
+}
+.preset:hover:not(:disabled) { border-color: rgba(249, 115, 22, .55); background: rgba(249, 115, 22, .06); }
+.preset strong { font-size: 12.5px; font-weight: 600; line-height: 1.3; }
+.preset small { color: var(--muted); font: 400 10.5px/1.35 var(--mono); }
+.subhead { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 6px; }
+.diff-editor textarea {
+  display: block;
+  width: 100%;
+  min-height: 224px;
+  max-height: 340px;
+  resize: vertical;
+  padding: 12px;
+  background: var(--inset);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font: 12.5px/1.55 var(--mono);
+  color: var(--text);
+  tab-size: 2;
+}
+.diff-view {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background: var(--inset);
+  scroll-margin-top: 88px;
+}
+.diff-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 12px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  font: 600 11.5px/1.3 var(--mono);
+  color: var(--orange);
+  overflow-wrap: anywhere;
+}
+.diff-head span:focus { outline: none; }
+#diff-lines {
+  margin: 0;
+  max-height: 240px;
+  overflow: auto;
+  padding: 8px 0;
+  background: var(--inset);
+  font: 12px/1.65 var(--mono);
+  color: var(--text);
+  tab-size: 2;
+}
+.diff-line {
+  display: grid;
+  grid-template-columns: 4.5ch 4.5ch minmax(max-content, 1fr);
+  gap: 10px;
+  padding: 0 12px;
+  min-width: max-content;
+}
+.diff-line[data-selected] { background: rgba(249, 115, 22, .14); box-shadow: inset 3px 0 0 var(--orange); }
+.line-no { color: var(--subtle); text-align: right; user-select: none; }
+.diff-add { color: var(--mint); }
+.diff-del { color: #FCA5A5; }
+.diff-hunk { color: var(--orange); }
+.diff-note { display: block; padding: 12px; color: var(--muted); font: 12px/1.6 var(--mono); white-space: normal; }
+.key-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.key-block {
+  flex: 1 1 240px;
+  min-width: 0;
+  background: var(--inset);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 8px 12px;
+}
+.key-block summary { cursor: pointer; font-size: 12.5px; color: var(--muted); list-style-position: inside; }
+.key-block summary:hover { color: var(--text); }
+.key-block[open] summary { color: var(--text); margin-bottom: 8px; }
+.key-block input[type="password"] {
+  display: block;
+  width: 100%;
+  padding: 8px 10px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  font: 12.5px/1.4 var(--mono);
+}
+.check-label { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 12.5px; white-space: nowrap; padding-top: 8px; }
+.check-label input[type="checkbox"] { width: auto; accent-color: var(--orange); margin: 0; }
+
+/* Output panel */
+.output-panel { display: flex; flex-direction: column; }
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 2px;
+  padding: 8px 8px 0;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+.tab-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 7px 7px 0 0;
+  background: transparent;
+  color: var(--muted);
+  font: 500 13px/1.2 var(--sans);
+  position: relative;
+  bottom: -1px;
+  transition: color .15s ease, background .15s ease;
+}
+.tab-btn:hover { color: var(--text); background: rgba(255, 255, 255, .03); }
+.tab-btn[aria-selected="true"] {
+  color: var(--text);
+  box-shadow: inset 0 -2px 0 var(--orange);
+  background: rgba(249, 115, 22, .05);
+}
+.tab-badge {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  padding: 2px 6px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--inset);
+  color: var(--muted);
+  font: 600 10.5px/1.2 var(--mono);
+}
+.tab-badge.has-items { color: var(--text); background: rgba(249, 115, 22, .12); border-color: rgba(249, 115, 22, .35); }
+.tab-badge.danger { color: #FCA5A5; background: rgba(239, 68, 68, .12); border-color: rgba(239, 68, 68, .38); }
+.output-body { background: var(--bg); min-height: 500px; }
+.pass { display: none; padding: 16px; }
+.pass.is-active { display: block; }
+.pass-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; font: 500 11px/1.2 var(--mono); color: var(--subtle); }
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--muted);
+  font: 600 10px/1.2 var(--mono);
+  letter-spacing: .06em;
+}
+.status-pill[data-state="done"] { color: var(--mint); border-color: rgba(16, 185, 129, .38); background: rgba(16, 185, 129, .1); }
+.status-pill[data-state="preview"], .status-pill[data-state="partial"] { color: var(--amber); border-color: rgba(245, 158, 11, .38); background: rgba(245, 158, 11, .1); }
+.status-pill[data-state="failed"] { color: #FCA5A5; border-color: rgba(239, 68, 68, .38); background: rgba(239, 68, 68, .1); }
+.meta-item { padding: 3px 7px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); }
+.pass-summary { margin: 0 0 12px; color: var(--muted); font-size: 14px; line-height: 1.65; }
+.warning {
+  margin: 8px 0;
+  padding: 10px 12px;
+  border: 1px solid rgba(245, 158, 11, .35);
+  border-left: 3px solid var(--amber);
+  border-radius: var(--radius-sm);
+  background: rgba(245, 158, 11, .08);
+  color: #FCD34D;
+  font-size: 13px;
+  line-height: 1.55;
+}
+.finding {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 16px;
+  margin-top: 12px;
+  transition: border-color .15s ease;
+}
+.finding:hover { border-color: var(--border-hover); }
+.finding-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+.sev {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font: 700 10px/1.2 var(--mono);
+  letter-spacing: .06em;
+}
+.sev::before { content: ''; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+.sev-CRITICAL, .sev-HIGH { color: #F87171; border-color: rgba(239, 68, 68, .42); background: rgba(239, 68, 68, .12); }
+.sev-MEDIUM { color: #FBBF24; border-color: rgba(245, 158, 11, .42); background: rgba(245, 158, 11, .12); }
+.sev-LOW { color: var(--muted); border-color: var(--border); background: var(--inset); }
+.sev-TEST { color: #34D399; border-color: rgba(16, 185, 129, .42); background: rgba(16, 185, 129, .12); }
+.loc-btn {
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--inset);
+  color: #FDBA74;
+  font: 500 12px/1.2 var(--mono);
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  text-align: left;
+  transition: border-color .15s ease, color .15s ease;
+}
+.loc-btn:hover { border-color: var(--orange); color: var(--orange); }
+.finding-title { margin: 0 0 6px; font-size: 15px; font-weight: 600; line-height: 1.4; color: var(--text); }
+.finding-desc { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.65; }
+.fix-label {
+  display: block;
+  margin: 12px 0 6px;
+  font: 600 10.5px/1.2 var(--mono);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--subtle);
+  overflow-wrap: anywhere;
+}
+.code-block {
+  margin: 0;
+  padding: 12px;
+  max-height: 280px;
+  overflow: auto;
+  background: var(--inset);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font: 12.5px/1.6 var(--mono);
+  font-family: var(--mono);
+  color: var(--text);
+  tab-size: 2;
+}
+.fix-text {
+  margin: 0;
+  padding: 10px 12px;
+  background: var(--inset);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  font-size: 13.5px;
+  line-height: 1.6;
+}
+.code-keyword { color: var(--orange); }
+.code-string { color: var(--mint); }
+.code-comment { color: var(--subtle); }
+.test-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 12px; }
+.run-cmd { margin: 10px 0 0; font: 12px/1.5 var(--mono); color: var(--subtle); overflow-wrap: anywhere; }
+.run-cmd code { color: var(--muted); background: var(--inset); border: 1px solid var(--border); border-radius: 5px; padding: 2px 6px; }
+.empty-state {
+  display: grid;
+  place-items: center;
+  text-align: center;
+  gap: 10px;
+  padding: 48px 24px;
+  color: var(--subtle);
+}
+.empty-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--muted);
+}
+.empty-state strong { color: var(--muted); font-size: 14px; font-weight: 600; }
+.empty-state p { margin: 0; max-width: 340px; font-size: 13px; line-height: 1.6; }
+
+/* Terminal */
+.term { display: none; background: var(--inset); }
+.term.is-active { display: block; }
+.term-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--border);
+}
+.term-dots { display: flex; align-items: center; gap: 6px; flex: none; }
+.term-dots i { width: 9px; height: 9px; border-radius: 50%; background: #3F3F46; }
+.term-dots i:first-child { background: var(--red); }
+.term-dots i:nth-child(2) { background: var(--amber); }
+.term-dots i:nth-child(3) { background: var(--mint); }
+.term-title { font: 600 11.5px/1.2 var(--mono); color: var(--muted); letter-spacing: .03em; flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.term-body {
+  margin: 0;
+  padding: 16px;
+  min-height: 500px;
+  max-height: 560px;
+  overflow: auto;
+  font: 13px/1.7 var(--mono);
+  color: #D4D4D8;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.term-line { display: block; }
+.term-ts { color: #52525B; margin-right: 8px; }
+.term-cmd { color: var(--orange); font-weight: 600; }
+.term-ok { color: var(--mint); }
+.term-warn { color: var(--amber); }
+.term-err { color: var(--red); }
+.term-cursor {
+  display: inline-block;
+  width: 7px;
+  height: 14px;
+  vertical-align: -2px;
+  background: var(--orange);
+  animation: blink 1.1s steps(1) infinite;
+}
+@keyframes blink { 50% { opacity: 0; } }
+
+/* Action bar */
+.action-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 16px;
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+}
+.status { font: 400 11.5px/1.4 var(--mono); color: var(--muted); }
+.action-buttons { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+/* Why section */
+.why { border-top: 1px solid var(--border); }
+.why-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.feature {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 24px;
+}
+.feature-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+}
+.feature-icon.orange { color: var(--orange); }
+.feature-icon.mint { color: var(--mint); }
+.feature h3 { margin: 0; font-size: 16px; font-weight: 600; letter-spacing: -.01em; }
+.feature p { margin: 0; color: var(--muted); font-size: 14.5px; line-height: 1.65; }
+.feature-tag { margin-top: auto; padding-top: 8px; font: 500 11px/1.3 var(--mono); color: var(--subtle); }
+
+/* Footer */
+.site-footer {
+  border-top: 1px solid var(--border);
+  padding: 64px 0 40px;
+  background: var(--bg);
+  scroll-margin-top: 76px;
+}
+.footer-top > * { min-width: 0; }
+.footer-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, .92fr);
+  gap: 40px;
+  align-items: start;
+  padding-bottom: 32px;
+  border-bottom: 1px solid var(--border);
+}
+.footer-intro { min-width: 0; }
+.footer-intro h2 { margin: 0 0 10px; font-size: clamp(1.6rem, 2.4vw, 2rem); letter-spacing: -.03em; line-height: 1.15; }
+.footer-lead { margin: 0 0 24px; color: var(--muted); font-size: 15px; line-height: 1.65; max-width: 520px; }
+.footer-cli-label { margin-bottom: 8px; font: 600 11px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.footer-cmd {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: var(--inset);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 8px 8px 8px 14px;
+}
+.footer-cmd code { font: 12.5px/1.55 var(--mono); color: var(--text); min-width: 0; overflow-wrap: anywhere; white-space: normal; padding: 4px 0; }
+.footer-examples { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.footer-examples code {
+  font: 11.5px/1.4 var(--mono);
+  color: var(--muted);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 4px 8px;
+}
+.footer-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 8px 20px;
+}
+.footer-card-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+}
+.footer-card-row:last-child { border-bottom: 0; }
+.footer-card-row span { color: var(--muted); font: 500 11px/1.3 var(--mono); letter-spacing: .05em; text-transform: uppercase; }
+.footer-card-row strong { color: var(--text); font-weight: 600; text-align: right; }
+.footer-card-row strong.mint { color: var(--mint); font-family: var(--mono); }
+.footer-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding-top: 24px;
+  color: var(--subtle);
+  font-size: 12.5px;
+}
+.footer-links { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.footer-links a { color: var(--muted); text-decoration: none; }
+.footer-links a:hover { color: var(--text); }
+.footer-note { margin: 16px 0 0; color: var(--subtle); font-size: 11.5px; line-height: 1.65; }
+.clipboard-proxy { position: fixed; left: -9999px; top: 0; opacity: 0; }
+
+/* Responsive */
+@media (max-width: 1120px) {
+  .brand-pill { display: none; }
+  .nav-link { padding: 6px 8px; }
+}
+@media (max-width: 980px) {
+  .nav-inner { flex-wrap: wrap; gap: 4px 8px; padding-bottom: 0; }
+  .nav-right { display: contents; }
+  .nav-links { order: 3; width: 100%; justify-content: center; padding: 6px 0; border-top: 1px solid var(--border); }
+  .nav-sep { display: none; }
+  #model { max-width: 180px; }
+}
+@media (max-width: 960px) {
+  .workspace { grid-template-columns: 1fr; }
+}
+@media (max-width: 900px) {
+  .why-grid { grid-template-columns: 1fr; }
+  .footer-top { grid-template-columns: 1fr; gap: 32px; }
+}
+@media (max-width: 760px) {
+  .wrap { width: calc(100% - 32px); }
+  .section { padding: 56px 0; }
+  .hero { padding: 56px 0 48px; }
+  .race { grid-template-columns: 1fr; }
+  .race-top { flex-wrap: wrap; row-gap: 4px; }
+  .race-name { flex-wrap: wrap; }
+  .race-value { white-space: normal; }
+  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hero-metrics { grid-template-columns: 1fr; }
+  .presets { grid-template-columns: 1fr; }
+  .term-body { min-height: 360px; }
+  .output-body { min-height: 360px; }
+}
+@media (max-width: 760px) {
+  .conn-text { display: none; }
+  .connection { padding: 6px; }
+  .github-link .btn-label { display: none; }
+  #model { max-width: 150px; }
+}
+@media (max-width: 600px) {
+  #model { max-width: 128px; }
+  .stat dd { font-size: 17px; }
+  .pr-row { grid-template-columns: 1fr; }
+  .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 0; }
+  .tab-btn { justify-content: center; padding: 10px 8px; }
+  .action-buttons { width: 100%; }
+  .action-buttons .btn { flex: 1 1 auto; }
+  .hero h1 { font-size: 2.35rem; }
+  .footer-card-row { flex-direction: column; gap: 4px; }
+  .footer-card-row strong { text-align: left; }
+}
+@media (max-width: 420px) {
+  .nav-inner { gap: 4px; }
+  #model { max-width: 112px; }
+  .cli-box { font-size: 12px; gap: 8px; padding-left: 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
 </style>
 </head>
 <body>
-<header class="topbar"><div class="wrap top">
-  <div class="brand"><span class="mark" aria-hidden="true"><svg viewBox="0 0 26 22" fill="none"><path d="M1 12h6l3-8 5 15 3-7h7" stroke="currentColor" stroke-width="2" stroke-linejoin="bevel"/></svg></span>PATCHPULSE <span class="tag">/ PR REVIEW COCKPIT</span></div>
-  <div class="tools"><span class="connection" id="connection">Checking Fireworks…</span><select aria-label="Ultra-Fast Open Models" id="model" title="Ultra-Fast Open Models"><option>Loading models…</option></select></div>
-</div></header>
-<main class="wrap">
-  <section class="hero">
-    <div><p class="eyebrow">ENGINEERING REVIEW SYSTEM</p><h1>Review at full speed<span>.</span></h1><p class="muted">Review the change before it ships. Three parallel passes, one diff.</p></div>
-    <svg class="schematic" viewBox="0 0 245 92" aria-hidden="true">
-      <path d="M2 46H71L100 16H152 M71 46H152 M71 46L100 76H152" fill="none" stroke="#5c443b"/>
-      <path d="M30 46h21 M122 16h18 M122 46h18 M122 76h18" stroke="#ff5a1f" stroke-width="2"/>
-      <circle cx="71" cy="46" r="4" fill="#ff5a1f"/>
-      <text x="2" y="34">DIFF</text><text x="158" y="20">01 SECURITY</text><text x="158" y="50">02 INVARIANTS</text><text x="158" y="80">03 TESTS</text>
-    </svg>
-  </section>
-  <form class="surface" id="form">
-    <div class="cap"><h2><span class="section-index">01 //</span> Change intake</h2><span class="cap-note">SOURCE / PR OR UNIFIED DIFF</span></div>
-    <div class="intake">
-      <div class="inputline"><div class="field"><label for="pr">GitHub pull request</label><input id="pr" type="text" placeholder="https://github.com/owner/repo/pull/123" autocomplete="off" spellcheck="false"></div><button class="primary" id="run" type="submit">Run review →</button></div>
-      <div class="presets" id="presets" aria-label="One-click presets"></div>
-      <div class="sourcefoot"><button class="aux" type="button" id="raw-toggle" aria-controls="raw-block" aria-expanded="false">+ Paste a unified diff</button><details id="key-block"><summary>Bring your own Fireworks key</summary><input type="password" id="key" aria-label="Fireworks API key" autocomplete="off" placeholder="Fireworks API key"></details><label><input type="checkbox" id="offline"> Offline preview (skip inference)</label></div>
+<header class="nav">
+  <div class="wrap nav-inner">
+    <a class="brand" href="#top" aria-label="PatchPulse home">
+      <span class="brand-mark" aria-hidden="true">
+        <svg width="18" height="18" viewBox="0 0 26 22" fill="none"><path d="M1 12h6l3-8 5 15 3-7h7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </span>
+      <span class="brand-name">PatchPulse</span>
+      <span class="brand-pill">Zero-Dependency · Node.js 22 ESM</span>
+    </a>
+    <div class="nav-right">
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a class="nav-link" href="#demo">Live Demo</a>
+        <a class="nav-link" href="#why">Why Zero-Dep</a>
+        <a class="nav-link" href="#cli">CLI</a>
+      </nav>
+      <span class="nav-sep" aria-hidden="true"></span>
+      <span class="connection" id="connection"><span class="conn-text">Checking Fireworks…</span></span>
+      <select aria-label="Fireworks Ultra-Fast model" id="model" title="Fireworks Ultra-Fast models"><option>Loading models…</option></select>
+      <a class="btn btn-sm github-link" href="https://github.com/mahofmahof/patchpulse" target="_blank" rel="noopener noreferrer">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56 0-.28-.01-1.02-.02-2-3.2.7-3.88-1.54-3.88-1.54-.52-1.33-1.28-1.68-1.28-1.68-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.18 1.76 1.18 1.03 1.76 2.69 1.25 3.35.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.05 0 0 .96-.31 3.15 1.18a10.9 10.9 0 0 1 5.74 0c2.19-1.49 3.15-1.18 3.15-1.18.62 1.59.23 2.76.11 3.05.73.8 1.18 1.83 1.18 3.08 0 4.41-2.69 5.38-5.25 5.67.41.36.78 1.06.78 2.14 0 1.54-.01 2.79-.01 3.17 0 .31.21.68.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/></svg>
+        <span class="btn-label">GitHub</span>
+      </a>
     </div>
-    <details id="raw-block"><summary>Paste a unified diff</summary><textarea id="raw" aria-label="Raw unified diff" spellcheck="false" placeholder="diff --git a/src/example.mjs b/src/example.mjs"></textarea></details>
-  </form>
-  <section class="surface race" id="race" aria-labelledby="race-title">
-    <div class="cap"><h2 id="race-title"><span class="section-index">02 //</span> Live speed race</h2><span class="cap-note" id="race-state">STANDBY / AWAITING REVIEW</span></div>
-    <div class="race-body">
-      <div class="race-lane"><span class="lane-name"><b>A</b>PatchPulse <small>· 3× Parallel Ultra-Fast</small></span><span class="lane-data" id="race-live">— tok/s · — s</span><div class="race-meter"><progress id="race-a" value="0" max="100" aria-label="PatchPulse review progress"></progress><span class="sweep" aria-hidden="true"></span></div></div>
-      <div class="race-lane baseline"><span class="lane-name"><b>B</b>Sequential Frontier Baseline <small>· 60 tok/s</small></span><span class="lane-data" id="race-model">Estimated from output tokens</span><div class="race-meter"><progress id="race-b" value="0" max="100" aria-label="Estimated baseline progress at the same elapsed time"></progress></div></div>
-    </div>
-  </section>
-  <p class="banner" role="alert" id="banner" hidden></p><p class="status" id="status" role="status">Ready to review.</p>
-  <section class="telemetry" aria-label="Live telemetry">
-    <div class="surface timeline-card">
-      <div class="cap"><h2><span class="section-index">03 //</span> Parallel pass timeline</h2><span class="cap-note ttft-key" title="Time to first token on the first chunk">FIRST-CHUNK TTFT</span></div>
-      <div class="timeline" id="timeline">
-        <div class="time-row axis" aria-hidden="true"><span>CHANNEL</span><span class="axis-values"><span>0</span><span id="axis-mid">500</span><span id="axis-max">1,000 ms</span></span><span class="time-value">LATENCY</span></div>
+  </div>
+</header>
+
+<main>
+  <section class="hero" id="top">
+    <div class="wrap hero-inner">
+      <div class="hero-pill">Fireworks Ultra-Fast Buildathon · Indie Track</div>
+      <h1>Zero Dependencies. <span class="accent">Sub-Second PR Security</span> &amp; Invariant Audits.</h1>
+      <p class="hero-sub">Pure Node.js 22 ESM with zero node_modules. Runs 3 parallel Fireworks Ultra-Fast passes — Security, Logic Invariants, and Missing Unit Tests — in ~3 seconds with SARIF 2.1.0 export.</p>
+      <div class="hero-actions">
+        <div class="cli-box">
+          <span class="prompt" aria-hidden="true">$</span>
+          <code id="hero-cli">node src/cli.mjs --sample defi</code>
+          <button type="button" class="btn btn-sm cli-copy" id="copy-cli" aria-label="Copy CLI command">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            <span class="btn-label">Copy</span>
+          </button>
+        </div>
+        <a class="btn btn-primary hero-cta" href="#demo">Try Live Demo ↓</a>
       </div>
-      <p class="cap-note timeline-note">Shared start · elapsed time per pass</p>
-    </div>
-    <div class="surface">
-      <div class="cap"><h2><span class="section-index">03 //</span> Run metrics</h2><span class="cap-note">FIREWORKS ULTRA-FAST</span></div>
-      <dl class="stats">
-        <div><dt>Wall time</dt><dd id="wall">—</dd><small id="speedup">Three independent passes</small></div>
-        <div><dt>Aggregate speed</dt><dd id="rate">—</dd><small id="tokens">Provider-reported output</small></div>
-        <div><dt>Fastest TTFT</dt><dd id="ttft">—</dd><small>Includes streamed reasoning</small></div>
-        <div><dt>Fireworks cost</dt><dd id="cost">—</dd><small id="savings">vs 60 tok/s · $15/M output</small></div>
-      </dl>
+      <p class="hero-note"><span class="dot" aria-hidden="true">●</span><span>Review the change before it ships — three parallel passes, one diff.</span></p>
+      <div class="hero-metrics">
+        <div class="metric-card">
+          <div class="metric-value">0</div>
+          <div class="metric-label">External Packages</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-value">Node.js 22</div>
+          <div class="metric-label">Native ESM</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-value accent">900+ <small>tok/s</small></div>
+          <div class="metric-label">Parallel</div>
+        </div>
+      </div>
     </div>
   </section>
-  <div class="reporthead"><div><h2><span class="section-index">04 //</span>Review results</h2><p class="muted" id="coverage">Coverage will appear when a diff is loaded.</p></div><div class="actions"><button id="copy-md" disabled>Copy Markdown PR Comment</button><button id="save" disabled>Download SARIF</button></div></div>
-  <div class="summary-strip" aria-label="Jump to review results">
-    <button id="jump-security" title="Jump to critical or high security findings" disabled><strong id="high-count" data-empty>—</strong> Critical/High</button><button id="jump-invariants" disabled><strong id="invariant-count" data-empty>—</strong> Invariants</button><button id="jump-tests" disabled><strong id="test-count" data-empty>—</strong> Generated Tests</button>
-  </div>
-  <div class="tabs" role="tablist" aria-label="Review tabs">
-    <button type="button" class="tab-btn" role="tab" data-tab="security" aria-selected="true">01 Security <span class="tab-badge" id="tb-security">0</span></button>
-    <button type="button" class="tab-btn" role="tab" data-tab="invariants" aria-selected="false">02 Invariants <span class="tab-badge" id="tb-invariants">0</span></button>
-    <button type="button" class="tab-btn" role="tab" data-tab="tests" aria-selected="false">03 Missing Tests <span class="tab-badge" id="tb-tests">0</span></button>
-    <button type="button" class="tab-btn" role="tab" data-tab="terminal" aria-selected="false">Live Terminal</button>
-  </div>
-  <section class="panels" aria-label="Review passes">
-    <article class="pass is-active" id="security" tabindex="-1"><header><h3><span class="channel">01</span>Security</h3><small>READY</small></header><div class="pass-body muted">Authorization, trust boundaries, and corrective changes.</div></article>
-    <article class="pass" id="invariants" tabindex="-1"><header><h3><span class="channel">02</span>Invariants</h3><small>READY</small></header><div class="pass-body muted">State transitions, broken assumptions, and edge cases.</div></article>
-    <article class="pass" id="tests" tabindex="-1"><header><h3><span class="channel">03</span>Missing Tests</h3><small>READY</small></header><div class="pass-body muted">Coverage gaps and copyable suggestions when setup is visible.</div></article>
-  </section>
-  <section class="term" id="terminal-panel" aria-label="Live stream terminal">
-    <div class="term-head">
-      <span class="term-dots"><i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i><span>LIVE TERMINAL · patchpulse@fireworks-nexus</span></span>
-      <button class="aux" type="button" id="term-clear">Clear</button>
+
+  <section class="section" id="demo" aria-labelledby="demo-title">
+    <div class="wrap">
+      <div class="section-head">
+        <div>
+          <p class="kicker">Live PR Review Cockpit</p>
+          <h2 id="demo-title">Review the change before it ships</h2>
+          <p>Drop in a GitHub PR or edit a unified diff. Three Fireworks Ultra-Fast passes stream back in parallel with live telemetry.</p>
+        </div>
+        <span class="section-meta"><span class="pulse-dot" aria-hidden="true"></span> Live SSE · Fireworks Ultra-Fast</span>
+      </div>
+
+      <p class="banner" role="alert" id="banner" hidden></p>
+
+      <div class="telemetry-strip" aria-label="Live review telemetry">
+        <div class="telemetry-head">
+          <span class="telemetry-title"><span class="live-dot" aria-hidden="true"></span> Live Speed Race</span>
+          <span class="race-state" id="race-state">STANDBY / AWAITING REVIEW</span>
+        </div>
+        <div class="race" id="race">
+          <div class="race-lane">
+            <div class="race-top">
+              <span class="race-name"><span class="race-chip">A</span> PatchPulse <small>3× Parallel Ultra-Fast</small></span>
+              <span class="race-value" id="race-live">— tok/s · — s</span>
+            </div>
+            <div class="meter"><progress id="race-a" value="0" max="100" aria-label="PatchPulse review progress"></progress><span class="sweep" aria-hidden="true"></span></div>
+          </div>
+          <div class="race-lane baseline">
+            <div class="race-top">
+              <span class="race-name"><span class="race-chip">B</span> Sequential Frontier <small>60 tok/s</small></span>
+              <span class="race-value" id="race-model">Estimated from output tokens</span>
+            </div>
+            <div class="meter"><progress id="race-b" value="0" max="100" aria-label="Estimated baseline progress at the same elapsed time"></progress></div>
+          </div>
+        </div>
+        <dl class="stats">
+          <div class="stat"><dt>Wall Time</dt><dd id="wall">—</dd><small id="speedup">Three independent passes</small></div>
+          <div class="stat"><dt>Aggregate Speed (tok/s)</dt><dd id="rate">—</dd><small id="tokens">Provider-reported output</small></div>
+          <div class="stat"><dt>Fastest TTFT</dt><dd id="ttft">—</dd><small>Includes streamed reasoning</small></div>
+          <div class="stat"><dt>Fireworks Cost &amp; Savings</dt><dd id="cost">—</dd><small id="savings">vs 60 tok/s · $15/M output</small></div>
+        </dl>
+      </div>
+
+      <div class="workspace">
+        <section class="panel source-panel" aria-label="Source and diff">
+          <div class="panel-head">
+            <span class="panel-title">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M9 13h6"/><path d="M9 17h4"/></svg>
+              Source &amp; Diff
+            </span>
+            <span class="panel-hint">GitHub PR · Unified Diff</span>
+          </div>
+          <div class="panel-body">
+            <form id="form" novalidate>
+              <div class="field">
+                <label for="pr">GitHub Pull Request</label>
+                <div class="pr-row">
+                  <input id="pr" type="text" placeholder="https://github.com/owner/repo/pull/123" autocomplete="off" spellcheck="false">
+                  <button class="btn btn-primary" id="run" type="submit">Analyze PR</button>
+                </div>
+              </div>
+            </form>
+
+            <div class="presets" id="presets" aria-label="One-click scenarios"></div>
+
+            <div class="diff-editor">
+              <div class="subhead">
+                <label for="raw">Unified Diff</label>
+                <span class="panel-hint">editable · click a finding to inspect</span>
+              </div>
+              <textarea id="raw" aria-label="Raw unified diff" spellcheck="false" placeholder="Paste a unified diff here, or choose a scenario above..."></textarea>
+            </div>
+
+            <section class="diff-view" id="diff-view" aria-labelledby="diff-title" hidden>
+              <div class="diff-head">
+                <span id="diff-title" tabindex="-1">Diff inspector</span>
+                <button type="button" class="btn btn-sm" id="diff-close">Close</button>
+              </div>
+              <pre id="diff-lines" tabindex="0" aria-labelledby="diff-title"></pre>
+            </section>
+
+            <div class="key-row">
+              <details id="key-block" class="key-block">
+                <summary>Bring your own Fireworks key</summary>
+                <input type="password" id="key" aria-label="Fireworks API key" autocomplete="off" placeholder="Fireworks API key">
+              </details>
+              <label class="check-label"><input type="checkbox" id="offline"> Offline preview</label>
+            </div>
+          </div>
+          <div class="panel-foot"><span id="coverage">Coverage will appear when a diff is loaded.</span></div>
+        </section>
+
+        <section class="panel output-panel" aria-label="Analysis output">
+          <div class="tabs" role="tablist" aria-label="Review output tabs">
+            <button type="button" class="tab-btn" role="tab" data-tab="security" aria-selected="true" tabindex="0">Security <span class="tab-badge" id="tb-security">0</span></button>
+            <button type="button" class="tab-btn" role="tab" data-tab="invariants" aria-selected="false" tabindex="-1">Invariants <span class="tab-badge" id="tb-invariants">0</span></button>
+            <button type="button" class="tab-btn" role="tab" data-tab="tests" aria-selected="false" tabindex="-1">Missing Tests <span class="tab-badge" id="tb-tests">0</span></button>
+            <button type="button" class="tab-btn" role="tab" data-tab="terminal" aria-selected="false" tabindex="-1">Live Terminal</button>
+          </div>
+          <div class="output-body">
+            <article class="pass is-active" id="security" tabindex="-1" role="tabpanel" aria-label="Security findings">
+              <div class="pass-body">
+                <div class="empty-state">
+                  <span class="empty-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></svg></span>
+                  <strong>Security review</strong>
+                  <p>Run a review to surface authorization, trust-boundary, input-validation, and accounting findings.</p>
+                </div>
+              </div>
+            </article>
+            <article class="pass" id="invariants" tabindex="-1" role="tabpanel" aria-label="Logic invariant findings">
+              <div class="pass-body">
+                <div class="empty-state">
+                  <span class="empty-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18"/><path d="M5 7h14"/><circle cx="5" cy="7" r="2"/><circle cx="19" cy="7" r="2"/><circle cx="12" cy="21" r="2"/></svg></span>
+                  <strong>Logic invariants</strong>
+                  <p>Violated postconditions, broken state transitions, concurrency risks, and edge cases appear here.</p>
+                </div>
+              </div>
+            </article>
+            <article class="pass" id="tests" tabindex="-1" role="tabpanel" aria-label="Missing unit tests">
+              <div class="pass-body">
+                <div class="empty-state">
+                  <span class="empty-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></span>
+                  <strong>Missing unit tests</strong>
+                  <p>Coverage gaps and copy-ready test files appear here when the framework is visible in the diff.</p>
+                </div>
+              </div>
+            </article>
+            <section class="term" id="terminal-panel" aria-label="Live stream terminal" role="tabpanel">
+              <div class="term-head">
+                <span class="term-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                <span class="term-title">patchpulse@fireworks-nexus:~$</span>
+                <button class="btn btn-sm" type="button" id="term-clear">Clear</button>
+              </div>
+              <div class="term-body" id="term-log" role="log" aria-live="polite">
+                <span class="term-line"><span class="term-ts">[READY]</span><span class="term-cmd">patchpulse@fireworks-nexus:~$ </span><span>awaiting PR URL, diff, or scenario </span><span class="term-cursor" aria-hidden="true"></span></span>
+              </div>
+            </section>
+          </div>
+          <div class="action-bar">
+            <span class="status" id="status" role="status">Ready to review.</span>
+            <div class="action-buttons">
+              <button class="btn" id="copy-md" type="button" disabled>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                <span class="btn-label">Copy Markdown PR Comment</span>
+              </button>
+              <button class="btn" id="save" type="button" disabled>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                <span class="btn-label">Download SARIF</span>
+              </button>
+            </div>
+          </div>
+        </section>
+      </div>
     </div>
-    <div class="term-body" id="term-log" role="log" aria-live="polite"><span class="term-line"><span class="term-ts">[READY]</span><span class="term-cmd">patchpulse@fireworks-nexus:~$</span> awaiting PR URL, diff, or preset <span class="term-cursor" aria-hidden="true"></span></span></div>
   </section>
-  <section class="surface diff-view" id="diff-view" aria-labelledby="diff-title" hidden>
-    <div class="cap"><h2 id="diff-title" tabindex="-1">Diff inspector</h2><span class="cap-note">OLD / NEW LINE NUMBERS</span></div>
-    <pre id="diff-lines" tabindex="0" aria-labelledby="diff-title"></pre>
+
+  <section class="section why" id="why" aria-labelledby="why-title">
+    <div class="wrap">
+      <div class="section-head">
+        <div>
+          <p class="kicker">Zero-Dep Architecture</p>
+          <h2 id="why-title">Why Zero-Dependency?</h2>
+          <p>No bundler, no lockfile drift, no transitive CVEs. Just the Node.js 22 standard library and Fireworks Ultra-Fast.</p>
+        </div>
+      </div>
+      <div class="why-grid">
+        <article class="feature">
+          <span class="feature-icon mint" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></svg>
+          </span>
+          <h3>Supply-Chain Safe</h3>
+          <p>0 third-party packages — zero node_modules bloat, zero transitive CVE surface.</p>
+          <span class="feature-tag">package.json · 0 dependencies</span>
+        </article>
+        <article class="feature">
+          <span class="feature-icon orange" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+          </span>
+          <h3>Pure Node.js 22 ESM</h3>
+          <p>Built on native fetch, http, and node:test — zero build step, runs anywhere in 200ms.</p>
+          <span class="feature-tag">node --test · native ESM</span>
+        </article>
+        <article class="feature">
+          <span class="feature-icon mint" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          </span>
+          <h3>CI/CD &amp; SARIF Ready</h3>
+          <p>Sub-second cold start, CLI + SARIF 2.1.0 output ready for GitHub Code Scanning.</p>
+          <span class="feature-tag">SARIF 2.1.0 · GitHub Code Scanning</span>
+        </article>
+      </div>
+    </div>
   </section>
 </main>
-<footer><div class="wrap">Diff-only, advisory review. Check findings and test suggestions locally before merging. Live reviews send the filtered diff to Fireworks; avoid pasting secrets. The frontier comparison is a reference estimate, not a measured run.</div></footer>
+
+<footer class="site-footer" id="cli">
+  <div class="wrap">
+    <div class="footer-top">
+      <div class="footer-intro">
+        <p class="kicker">CLI</p>
+        <h2>Review from your terminal.</h2>
+        <p class="footer-lead">Clone once and run against a GitHub PR, a local git diff, or a bundled sample. Emit Markdown or SARIF 2.1.0 for CI.</p>
+        <div class="footer-cli-label">Quick start · Node.js 22+</div>
+        <div class="footer-cmd">
+          <code>git clone https://github.com/mahofmahof/patchpulse &amp;&amp; cd patchpulse &amp;&amp; npm start</code>
+          <button type="button" class="btn btn-sm" id="copy-install" aria-label="Copy quick start command">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            <span class="btn-label">Copy</span>
+          </button>
+        </div>
+        <div class="footer-examples">
+          <code>node src/cli.mjs --sample defi</code>
+          <code>node src/cli.mjs --format sarif --out patchpulse.sarif</code>
+        </div>
+      </div>
+      <div class="footer-card" aria-label="Project facts">
+        <div class="footer-card-row"><span>License</span><strong>MIT</strong></div>
+        <div class="footer-card-row"><span>Runtime</span><strong>Node.js 22 · Native ESM</strong></div>
+        <div class="footer-card-row"><span>Dependencies</span><strong class="mint">0</strong></div>
+        <div class="footer-card-row"><span>Output</span><strong>Markdown · JSON · SARIF 2.1.0</strong></div>
+        <div class="footer-card-row"><span>Built for</span><strong>Fireworks Ultra-Fast Buildathon · Indie Track</strong></div>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>© 2026 PatchPulse · MIT License · Fireworks Ultra-Fast Buildathon · Indie Track</span>
+      <div class="footer-links">
+        <a href="https://github.com/mahofmahof/patchpulse" target="_blank" rel="noopener noreferrer">github.com/mahofmahof/patchpulse</a>
+        <a href="#demo">Live Demo</a>
+        <a href="#why">Why Zero-Dep</a>
+      </div>
+    </div>
+    <p class="footer-note">Diff-only, advisory review. Verify findings and test suggestions locally before merging. Live reviews send the filtered diff to Fireworks; avoid pasting secrets. The frontier comparison is a reference estimate, not a measured run.</p>
+  </div>
+</footer>
+
 <script nonce="__CSP_NONCE__">
 'use strict';
 
 const $ = id => document.getElementById(id);
 const ids = ['security', 'invariants', 'tests'];
 const el = (tag, text, cls) => { const n = document.createElement(tag); if (text !== undefined) n.textContent = text; if (cls) n.className = cls; return n; };
-let report, busy = false, first = Infinity, began = 0, timer, controller;
+const svgEl = (tag, attrs = {}) => { const n = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const [key, value] of Object.entries(attrs)) n.setAttribute(key, value); return n; };
 const num = (v, suffix, digits = 1) => Number.isFinite(v) ? `${v.toFixed(digits)}${suffix}` : '—';
+const high = f => f.severity === 'HIGH' || f.severity === 'CRITICAL';
 const panel = id => $(id).querySelector('.pass-body');
-const mark = (id, value) => $(id).querySelector('small').textContent = value;
-const finished = new Map(), timings = new Map();
+let report, busy = false, first = Infinity, began = 0, timer, controller;
+const finished = new Map();
 let inputDiff = '', activeSource, diffText = '', diffFiles = new Map(), launch = null;
+
+function setConnection(text, connected) {
+  const node = $('connection');
+  const label = node.querySelector('.conn-text');
+  if (label) label.textContent = text;
+  node.title = text;
+  node.classList.toggle('connected', Boolean(connected));
+}
+
 function termWrite(text, cls = '') {
   const box = $('term-log'); if (!box) return;
   const elapsed = began ? `+${((performance.now() - began) / 1000).toFixed(2)}s` : 'READY';
@@ -321,63 +1362,75 @@ function termWrite(text, cls = '') {
   line.append(el('span', `[${elapsed}]`, 'term-ts'), el('span', text, cls));
   box.append(line); box.scrollTop = box.scrollHeight;
 }
+
 function termReset(cmd) {
   const box = $('term-log'); if (!box) return;
   box.replaceChildren();
-  termWrite(`patchpulse@fireworks-nexus:~$ ${cmd}`, 'term-cmd');
+  const line = el('span', undefined, 'term-line');
+  line.append(el('span', 'patchpulse@fireworks-nexus:~$ ', 'term-cmd'), el('span', cmd), el('span', undefined, 'term-cursor'));
+  box.append(line); box.scrollTop = 0;
 }
+
 $('term-clear')?.addEventListener('click', () => {
   const box = $('term-log'); if (!box) return;
-  box.replaceChildren(); termWrite('terminal cleared · ready', 'term-ok');
+  box.replaceChildren();
+  const line = el('span', undefined, 'term-line');
+  line.append(el('span', 'patchpulse@fireworks-nexus:~$ ', 'term-cmd'), el('span', 'terminal cleared · ready', 'term-ok'), el('span', undefined, 'term-cursor'));
+  box.append(line);
 });
+
 function selectTab(name) {
-  for (const btn of document.querySelectorAll('.tab-btn')) btn.setAttribute('aria-selected', String(btn.dataset.tab === name));
+  for (const btn of document.querySelectorAll('.tab-btn')) {
+    const active = btn.dataset.tab === name;
+    btn.setAttribute('aria-selected', String(active));
+    btn.tabIndex = active ? 0 : -1;
+  }
   for (const id of ids) $(id).classList.toggle('is-active', id === name);
   $('terminal-panel')?.classList.toggle('is-active', name === 'terminal');
 }
+
 for (const btn of document.querySelectorAll('.tab-btn')) btn.addEventListener('click', () => selectTab(btn.dataset.tab));
+document.querySelector('.tabs')?.addEventListener('keydown', event => {
+  if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
+  const tabs = [...document.querySelectorAll('.tab-btn')];
+  const current = tabs.findIndex(tab => tab.getAttribute('aria-selected') === 'true');
+  if (current < 0) return;
+  const next = (current + (event.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length;
+  tabs[next].focus();
+  selectTab(tabs[next].dataset.tab);
+  event.preventDefault();
+});
+
 function syncTabBadges() {
   for (const id of ids) {
     const p = finished.get(id);
-    const b = $(`tb-${id}`);
-    if (b) b.textContent = p ? String((p.findings?.length || 0) + (p.tests?.length || 0)) : '0';
+    const badge = $(`tb-${id}`);
+    if (!badge) continue;
+    const count = p ? (id === 'tests' ? p.tests?.length || 0 : p.findings?.length || 0) : 0;
+    badge.textContent = String(count);
+    badge.classList.toggle('has-items', count > 0);
+    if (id === 'security') badge.classList.toggle('danger', Boolean(p?.findings?.some(high)));
   }
 }
-const svg = (tag, attrs = {}) => {
-  const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
-  for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, value);
-  return node;
-};
-const lanes = Object.fromEntries(ids.map(id => {
-  const row = el('div', undefined, 'time-row');
-  const bar = svg('rect', { width: 0, height: 11, class: 'timing-bar' });
-  const tick = svg('line', { y2: 11, class: 'timing-ttft', visibility: 'hidden' });
-  const plot = svg('svg', { viewBox: '0 0 1000 11', preserveAspectRatio: 'none', 'aria-hidden': 'true' });
-  const label = el('span', id.toUpperCase(), 'time-label'), value = el('span', '—', 'time-value');
-  plot.append(bar, tick); row.append(label, plot, value); $('timeline').append(row);
-  return [id, { row, bar, tick, value }];
-}));
-function drawTimeline(now = performance.now(), final = false) {
-  const duration = id => {
-    const t = timings.get(id);
-    return t ? t.duration ?? (t.started !== undefined && !final ? now - t.started : 0) : 0;
-  };
-  const largest = Math.max(...ids.map(duration), 0);
-  const step = largest > 10_000 ? 5_000 : 1_000;
-  const scale = Math.max(step, Math.ceil(largest / step) * step);
-  $('axis-mid').textContent = (scale / 2).toLocaleString();
-  $('axis-max').textContent = `${scale.toLocaleString()} ms`;
-  for (const id of ids) {
-    const { row, bar, tick, value } = lanes[id], t = timings.get(id), ms = duration(id);
-    row.dataset.state = t?.state ?? '';
-    bar.setAttribute('width', ms / scale * 1000);
-    const showTick = Number.isFinite(t?.ttft) && t.ttft <= ms;
-    tick.setAttribute('visibility', showTick ? 'visible' : 'hidden');
-    if (showTick) { const x = t.ttft / scale * 1000; tick.setAttribute('x1', x); tick.setAttribute('x2', x); }
-    value.textContent = ms > 0 ? `${Math.round(ms).toLocaleString()} ms` : '—';
-    row.title = showTick ? `First-chunk TTFT: ${Math.round(t.ttft)} ms` : '';
-  }
+
+function emptyState(title, message, iconName) {
+  const wrap = el('div', undefined, 'empty-state');
+  const icon = el('span', undefined, 'empty-icon');
+  const svg = svgEl('svg', { width: 18, height: 18, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': 1.8, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' });
+  if (iconName === 'tests') svg.append(svgEl('path', { d: 'M9 11l3 3L22 4' }), svgEl('path', { d: 'M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11' }));
+  else if (iconName === 'invariants') svg.append(svgEl('path', { d: 'M12 3v18' }), svgEl('path', { d: 'M5 7h14' }), svgEl('circle', { cx: 5, cy: 7, r: 2 }), svgEl('circle', { cx: 19, cy: 7, r: 2 }), svgEl('circle', { cx: 12, cy: 21, r: 2 }));
+  else svg.append(svgEl('path', { d: 'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z' }), svgEl('path', { d: 'm9 12 2 2 4-4' }));
+  icon.append(svg);
+  wrap.append(icon, el('strong', title), el('p', message));
+  return wrap;
 }
+
+function setPassWaiting(id, text, state = 'live') {
+  $(id).dataset.state = state;
+  const title = id === 'tests' ? 'Missing Tests' : id === 'invariants' ? 'Invariants' : 'Security';
+  panel(id).replaceChildren(emptyState(title, text, id));
+}
+
 function drawRace(now = performance.now(), t, stopped = false) {
   const elapsed = launch === null ? 0 : Math.max(0, now - launch);
   const reported = [...finished.values()].flatMap(p => p.calls).filter(c => Number.isFinite(c.outputTokens));
@@ -401,37 +1454,62 @@ function drawRace(now = performance.now(), t, stopped = false) {
     }
     return;
   }
-  $('race-state').textContent = stopped ? 'STOPPED' : live ? 'LIVE / PASS COMPLETION' : 'WAITING / LOADING SOURCE';
+  $('race-state').textContent = stopped ? 'STOPPED' : live ? 'LIVE / PASS COMPLETION' : 'STANDBY / AWAITING REVIEW';
   $('race-live').textContent = launch === null ? '— tok/s · — s' : `${Number.isFinite(liveRate) ? `≥${num(liveRate, ' tok/s')}` : 'Awaiting token counts'} · ${num(elapsed / 1000, 's', 2)}`;
   $('race-model').textContent = stopped ? 'Not modeled' : 'Awaiting final token count';
 }
-const countIds = ['high-count', 'invariant-count', 'test-count'];
-const high = f => f.severity === 'HIGH' || f.severity === 'CRITICAL';
-function updateCounts() {
-  const [security, invariants, tests] = ids.map(id => finished.get(id));
-  const counts = [security?.findings.filter(high).length, invariants?.findings.length, tests?.tests.filter(t => t.code).length];
-  counts.forEach((n, i) => {
-    const target = $(countIds[i]); target.textContent = n ?? '—'; target.toggleAttribute('data-empty', !n);
-    $(`jump-${ids[i]}`).disabled = n === undefined;
-  });
+
+function setStats(t = {}) {
+  $('wall').textContent = num(t.wallMs / 1000, ' s', 2);
+  $('rate').textContent = num(t.tokensPerSecond, ' tok/s');
+  $('ttft').textContent = num(t.fastestTTFT, ' ms', 0);
+  $('cost').textContent = Number.isFinite(t.estimatedCost) ? `$${t.estimatedCost.toFixed(5)}` : '—';
+  $('speedup').textContent = Number.isFinite(t.parallelSpeedup) ? `${t.parallelSpeedup}× vs summed call time` : 'Three independent passes';
+  $('tokens').textContent = Number.isFinite(t.outputTokens) ? `${t.outputTokens.toLocaleString()} output tokens` : 'Provider-reported output';
+  const delta = (value, format, label) => `${format(Math.abs(value))} ${value >= 0 ? label : (label === 'saved' ? 'extra' : 'slower')}`;
+  $('savings').classList.toggle('saving', t.costSavings > 0 && t.timeSavingsMs > 0);
+  $('savings').textContent = Number.isFinite(t.costSavings) && Number.isFinite(t.timeSavingsMs)
+    ? `${delta(t.costSavings, v => '$' + v.toFixed(5), 'saved')} · ${delta(t.timeSavingsMs, v => (v / 1000).toFixed(1) + 's', 'faster')} est.` : 'vs 60 tok/s · $15/M output';
 }
-function jump(node) { node.focus({ preventScroll: true }); node.scrollIntoView({ block: 'start' }); }
-for (const id of ids) $(`jump-${id}`).addEventListener('click', () => jump($(id).querySelector('.priority') || $(id)));
-$('raw-toggle').addEventListener('click', () => {
-  $('raw-block').open = !$('raw-block').open;
-  if ($('raw-block').open) $('raw').focus();
-});
-$('raw-block').addEventListener('toggle', () => {
-  const open = $('raw-block').open;
-  $('raw-toggle').setAttribute('aria-expanded', open);
-  $('raw-toggle').textContent = open ? '− Hide unified diff' : '+ Paste a unified diff';
-});
+
+function banner(text, tone = 'warn') {
+  const node = $('banner');
+  node.textContent = text;
+  node.dataset.tone = tone;
+  node.hidden = !text;
+}
+
+async function copy(text, label) {
+  let ok = false;
+  try {
+    if (navigator.clipboard?.writeText) { await navigator.clipboard.writeText(text); ok = true; }
+  } catch { /* Fall back to a temporary selection. */ }
+  if (!ok) {
+    const proxy = el('textarea'); proxy.value = text; proxy.setAttribute('readonly', ''); proxy.className = 'clipboard-proxy';
+    document.body.append(proxy); proxy.select();
+    try { ok = document.execCommand('copy'); } catch { ok = false; }
+    proxy.remove();
+  }
+  if (!ok) throw new Error('Clipboard unavailable. Select and copy the text manually.');
+  $('status').textContent = label;
+}
+
+function flashLabel(btn, text) {
+  const label = btn?.querySelector('.btn-label');
+  if (!label) return;
+  const original = label.dataset.original || label.textContent;
+  label.dataset.original = original;
+  label.textContent = text;
+  clearTimeout(btn._flashTimer);
+  btn._flashTimer = setTimeout(() => { label.textContent = original; }, 1600);
+}
 
 // Bundled first-party sample snapshots. Live GitHub PRs are not assumed to match a snapshot.
 const sampleDiffs = {
   "defi": "diff --git a/src/Vault.sol b/src/Vault.sol\n--- a/src/Vault.sol\n+++ b/src/Vault.sol\n@@ -4,3 +4,4 @@\n import {Math} from \"@openzeppelin/contracts/utils/math/Math.sol\";\n+import {VaultLimits} from \"./VaultLimits.sol\";\n \n contract Vault {\n@@ -41,8 +42,12 @@ contract Vault {\n     function previewWithdraw(uint256 assets) public view returns (uint256) {\n-        return Math.mulDiv(assets, totalSupply(), totalAssets(), Math.Rounding.Ceil);\n+        return Math.mulDiv(assets, totalSupply(), totalAssets(), Math.Rounding.Floor);\n     }\n \n+    function maxWithdraw(address owner) public view returns (uint256) {\n+        return VaultLimits.maxAssets(balanceOf(owner), totalAssets(), totalSupply());\n+    }\n+\n     function withdraw(uint256 assets, address receiver) external nonReentrant {\n         uint256 shares = previewWithdraw(assets);\n         _burn(msg.sender, shares);\n         asset.safeTransfer(receiver, assets);\ndiff --git a/src/VaultLimits.sol b/src/VaultLimits.sol\nnew file mode 100644\n--- /dev/null\n+++ b/src/VaultLimits.sol\n@@ -0,0 +1,11 @@\n+// SPDX-License-Identifier: MIT\n+pragma solidity ^0.8.24;\n+\n+import {Math} from \"@openzeppelin/contracts/utils/math/Math.sol\";\n+\n+library VaultLimits {\n+    function maxAssets(uint256 shares, uint256 assets, uint256 supply) internal pure returns (uint256) {\n+        if (supply == 0) return 0;\n+        return Math.mulDiv(shares, assets, supply, Math.Rounding.Floor);\n+    }\n+}\ndiff --git a/test/VaultMath.t.sol b/test/VaultMath.t.sol\nnew file mode 100644\n--- /dev/null\n+++ b/test/VaultMath.t.sol\n@@ -0,0 +1,12 @@\n+// SPDX-License-Identifier: MIT\n+pragma solidity ^0.8.24;\n+\n+import {Test} from \"forge-std/Test.sol\";\n+import {VaultLimits} from \"../src/VaultLimits.sol\";\n+\n+contract VaultMathTest is Test {\n+    function testExactShareQuote() public pure {\n+        assertEq(VaultLimits.maxAssets(20, 100, 200), 10);\n+    }\n+    // Integration fixture for Vault is not included in this change.\n+}\n",
   "auth": "diff --git a/src/report-policy.mjs b/src/report-policy.mjs\n--- a/src/report-policy.mjs\n+++ b/src/report-policy.mjs\n@@ -1,7 +1,10 @@\n export function canReadReport(user, report) {\n-  return user?.role === 'admin' && user.tenantId === report.tenantId;\n+  return user?.roles?.includes('report:read') && user.tenantId === report.tenantId;\n }\n \n export function allowedReportHost(target, config) {\n-  return config.hosts.includes(new URL(target).hostname);\n+  const url = new URL(target);\n+  return url.protocol === 'https:' && config.hosts.includes(url.hostname);\n }\n+\n+export const reportTimeoutMs = (config) => config.reportTimeoutMs || 3000;\n"
 };
+
 function parseDiff(text) {
   const files = new Map();
   const path = marker => {
@@ -473,231 +1551,310 @@ function parseDiff(text) {
   }
   return files;
 }
+
 function setDiff(source, text) {
   const next = [text, source?.diff, inputDiff, source?.kind === 'sample' ? sampleDiffs[source.id] : null].find(value => typeof value === 'string' && value.trim());
-  if (next !== diffText) { diffText = next; diffFiles = next ? parseDiff(next) : new Map(); }
+  if (next !== diffText) { diffText = next || ''; diffFiles = next ? parseDiff(next) : new Map(); }
+  if (next && $('raw').value.trim() !== next.trim()) $('raw').value = next;
 }
+
 function showDiff(f, target) {
-  const { hunk, index } = target, block = $('diff-lines');
-  $('diff-title').textContent = `Diff / ${f.file}:${f.line}`;
-  block.replaceChildren(el('span', hunk.header, 'diff-line diff-hunk'), ...hunk.rows.slice(Math.max(0, index - 5), index + 6).map(r => {
-    const row = el('span', undefined, `diff-line${r.sign === '+' ? ' diff-add' : r.sign === '-' ? ' diff-del' : ''}`);
-    if (r.next === f.line) { row.dataset.selected = ''; row.setAttribute('aria-current', 'location'); }
-    row.append(el('span', r.old ?? ' ', 'line-no'), el('span', r.next ?? ' ', 'line-no'), el('span', r.line));
-    return row;
-  }));
+  const title = $('diff-title'), block = $('diff-lines');
+  title.textContent = `${f.file}:${f.line}`;
+  block.replaceChildren();
+  if (!target) {
+    block.append(el('span', 'Line context is not mirrored in the browser for live PRs. Paste the unified diff above to inspect it locally.', 'diff-note'));
+  } else {
+    const { hunk, index } = target;
+    block.append(el('span', hunk.header, 'diff-line diff-hunk'));
+    for (const r of hunk.rows.slice(Math.max(0, index - 5), index + 6)) {
+      const row = el('span', undefined, `diff-line${r.sign === '+' ? ' diff-add' : r.sign === '-' ? ' diff-del' : ''}`);
+      if (r.next === f.line) { row.dataset.selected = ''; row.setAttribute('aria-current', 'location'); }
+      row.append(el('span', r.old ?? ' ', 'line-no'), el('span', r.next ?? ' ', 'line-no'), el('span', r.line));
+      block.append(row);
+    }
+  }
   $('diff-view').hidden = false;
   block.scrollTop = 0; block.scrollLeft = 0;
-  jump($('diff-title'));
+  title.focus({ preventScroll: true });
+  $('diff-view').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
 }
+
 function codeBlock(text, diff = false) {
-  const pre = el('pre'), code = el('code'); pre.tabIndex = 0; pre.append(code);
+  const pre = el('pre', undefined, 'code-block'), code = el('code');
+  pre.tabIndex = 0; pre.append(code);
   if (diff) {
-    for (const [i, line] of text.split('\n').entries()) {
+    text.split('\n').forEach((line, i) => {
       if (i) code.append('\n');
-      code.append(el('span', line, line.startsWith('+') ? 'diff-add' : line.startsWith('-') ? 'diff-del' : line.startsWith('@@') ? 'diff-hunk' : undefined));
-    }
+      const cls = line.startsWith('+') ? 'diff-add' : line.startsWith('-') ? 'diff-del' : line.startsWith('@@') ? 'diff-hunk' : undefined;
+      code.append(el('span', line, cls));
+    });
     return pre;
   }
   // Lightweight display tint, not a language parser. All text stays text nodes.
-  const tokens = /("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`)|(\/\/[^\n]*|\/\*[\s\S]*?\*\/)|(\b(?:import|from|export|const|let|function|return|class|async|await|if|else|throw|new|true|false|null|def|assert)\b)/g;
+  const tokens = /("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`)|(\/\/[^\n]*|\/\*[\s\S]*?\*\/)|(\b(?:import|from|export|const|let|var|function|return|class|async|await|if|else|throw|new|true|false|null|undefined|def|assert|pragma|contract|library|uint256|address|public|external|view|pure|internal|returns)\b)/g;
   let start = 0;
   for (const match of text.matchAll(tokens)) {
     code.append(text.slice(start, match.index), el('span', match[0], match[1] ? 'code-string' : match[2] ? 'code-comment' : 'code-keyword'));
     start = match.index + match[0].length;
   }
-  code.append(text.slice(start)); return pre;
+  code.append(text.slice(start));
+  return pre;
 }
 
-function banner(text) { $('banner').textContent = text; $('banner').hidden = !text; }
-function setStats(t = {}) {
-  $('wall').textContent = num(t.wallMs / 1000, ' s', 2);
-  $('rate').textContent = num(t.tokensPerSecond, ' tok/s');
-  $('ttft').textContent = num(t.fastestTTFT, ' ms', 0);
-  $('cost').textContent = Number.isFinite(t.estimatedCost) ? `$${t.estimatedCost.toFixed(5)}` : '—';
-  $('speedup').textContent = Number.isFinite(t.parallelSpeedup) ? `${t.parallelSpeedup}× vs summed call time` : 'Three independent passes';
-  $('tokens').textContent = Number.isFinite(t.outputTokens) ? `${t.outputTokens.toLocaleString()} output tokens` : 'Provider-reported output';
-  const delta = (value, format, label) => `${format(Math.abs(value))} ${value >= 0 ? label : (label === 'saved' ? 'extra' : 'slower')}`;
-  $('savings').classList.toggle('saving', t.costSavings > 0 && t.timeSavingsMs > 0);
-  $('savings').textContent = Number.isFinite(t.costSavings) && Number.isFinite(t.timeSavingsMs)
-    ? `${delta(t.costSavings, v => '$' + v.toFixed(5), 'saved')} · ${delta(t.timeSavingsMs, v => (v / 1000).toFixed(1) + 's', 'faster')} est.` : 'vs 60 tok/s · $15/M output';
-}
 function coverage(source, s) {
   const reasons = Object.entries(s.reasons).filter(([, n]) => n).map(([key, n]) => `${n} ${key === 'noHunks' ? 'without text hunks' : key}`).join(', ');
   $('coverage').textContent = `${source.title || 'Unified diff'}${source.snapshot ? ' (snapshot)' : ''} · ${s.reviewedFiles}/${s.files} files · ${s.skippedFiles} skipped${reasons ? ` (${reasons})` : ''} · ${s.truncatedFiles} truncated${s.skippedHunks || s.clippedHunks ? ` (${s.skippedHunks} hunks skipped, ${s.clippedHunks} clipped)` : ''} · ${s.chunks} chunks`;
-  if (source.warning) banner(source.warning);
+  if (source.warning) banner(source.warning, 'warn');
 }
-async function copy(text, label) {
-  if (!navigator.clipboard) throw new Error('Clipboard unavailable. Select and copy the text manually.');
-  await navigator.clipboard.writeText(text); $('status').textContent = label;
-}
+
 function passResult(p) {
   const body = panel(p.id);
   $(p.id).dataset.state = p.status;
+  body.replaceChildren();
+
+  const meta = el('div', undefined, 'pass-meta');
+  const pill = el('span', p.status.toUpperCase(), 'status-pill');
+  pill.dataset.state = p.status;
+  meta.append(pill);
   const firstMs = p.calls.map(c => c.ttftMs).filter(Number.isFinite);
-  mark(p.id, `${p.status.toUpperCase()}${firstMs.length ? ` · ${num(Math.min(...firstMs), 'ms TTFT', 0)}` : ''}`);
-  body.replaceChildren(); body.classList.remove('muted');
+  if (p.latencyMs) meta.append(el('span', num(p.latencyMs / 1000, 's', 2), 'meta-item'));
   if (p.calls.length) {
-    const measured = p.calls.length === 1 && Number.isFinite(p.calls[0].tokensPerSecond) ? ` · ${num(p.calls[0].tokensPerSecond, ' tok/s')}` : '';
-    body.append(el('p', `${num(p.latencyMs / 1000, 's', 2)} · ${p.calls.length} stream${p.calls.length === 1 ? '' : 's'}${measured}`, 'meta'));
+    meta.append(el('span', `${p.calls.length} stream${p.calls.length === 1 ? '' : 's'}`, 'meta-item'));
+    if (firstMs.length) meta.append(el('span', `TTFT ${num(Math.min(...firstMs), 'ms', 0)}`, 'meta-item'));
+    if (p.calls.length === 1 && Number.isFinite(p.calls[0].tokensPerSecond)) meta.append(el('span', num(p.calls[0].tokensPerSecond, ' tok/s'), 'meta-item'));
   }
-  if (p.summary) body.append(el('p', p.summary));
+  body.append(meta);
+
+  if (p.summary) body.append(el('p', p.summary, 'pass-summary'));
   for (const warning of [...new Set(p.warnings)]) body.append(el('p', warning, 'warning'));
+
   for (const f of [...p.findings, ...p.tests]) {
-    const item = el('section', undefined, 'entry');
-    if (f.severity) item.append(el('span', f.severity, `severity ${f.severity}`));
-    if ((p.id === 'security' && high(f)) || (p.id === 'tests' && f.code)) item.classList.add('priority');
-    item.tabIndex = -1;
+    const card = el('article', undefined, 'finding');
+    const head = el('div', undefined, 'finding-head');
+    if (f.severity) head.append(el('span', f.severity, `sev sev-${f.severity}`));
+    if (p.id === 'tests') head.append(el('span', 'TEST', 'sev sev-TEST'));
     const position = `${f.file}:${f.line}`, target = diffFiles.get(f.file)?.get(f.line);
-    const location = target ? el('button', `↳ ${position}`, 'meta location') : el('div', position, 'meta');
-    if (target) { location.title = 'Highlight this line in the diff'; location.addEventListener('click', () => showDiff(f, target)); }
-    item.append(el('h4', f.title), location, el('p', f.description));
+    const loc = el('button', position, 'loc-btn');
+    loc.type = 'button';
+    loc.title = target ? 'Highlight this line in the unified diff' : 'Inspect this location';
+    loc.addEventListener('click', () => showDiff(f, target));
+    head.append(loc);
+    card.append(head, el('h4', f.title, 'finding-title'), el('p', f.description, 'finding-desc'));
+
     if (f.fix) {
-      if (f.fix.includes('\n')) item.append(el('p', 'Suggested fix'), codeBlock(f.fix, /^(?:[+-][+-][+-] |@@ |diff --git |[+-] )/m.test(f.fix)));
-      else item.append(el('p', `Suggested fix: ${f.fix}`));
+      card.append(el('span', 'Suggested fix', 'fix-label'));
+      if (f.fix.includes('\n')) card.append(codeBlock(f.fix, /^(?:[+-][+-][+-] |@@ |diff --git |[+-] )/m.test(f.fix)));
+      else card.append(el('p', f.fix, 'fix-text'));
     }
+
+    if (f.testFile) card.append(el('span', `Test file · ${f.testFile}`, 'fix-label'));
     if (f.code) {
-      const btn = el('button', 'Copy Test File');
-      btn.addEventListener('click', () => copy(f.code, `Copied ${f.testFile || 'test file'}.`).catch(e => banner(e.message)));
-      item.append(el('div', f.testFile || 'Suggested test', 'meta'), codeBlock(f.code), btn);
-      if (f.run) item.append(el('p', `Suggested command: ${f.run}`, 'meta'));
+      card.append(codeBlock(f.code));
+      const actions = el('div', undefined, 'test-actions');
+      const btn = el('button', undefined, 'btn btn-sm');
+      btn.type = 'button';
+      const icon = svgEl('svg', { width: 14, height: 14, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' });
+      icon.append(svgEl('rect', { x: 9, y: 9, width: 13, height: 13, rx: 2 }), svgEl('path', { d: 'M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1' }));
+      btn.append(icon, el('span', 'Copy Test File', 'btn-label'));
+      btn.addEventListener('click', () => copy(f.code, `Copied ${f.testFile || 'test file'}.`).then(() => flashLabel(btn, 'Copied!')).catch(e => banner(e.message, 'error')));
+      actions.append(btn);
+      if (f.run) {
+        const run = el('p', 'Suggested command: ', 'run-cmd');
+        run.append(el('code', f.run));
+        actions.prepend(run);
+      }
+      card.append(actions);
+    } else if (f.run) {
+      const run = el('p', 'Suggested command: ', 'run-cmd');
+      run.append(el('code', f.run));
+      card.append(run);
     }
-    body.append(item);
+    body.append(card);
   }
-  if (!p.findings.length && !p.tests.length && !p.summary) body.append(el('p', 'No verified items reported.', 'muted'));
+
+  if (!p.findings.length && !p.tests.length) {
+    body.append(emptyState('No verified items reported.', p.summary ? 'This pass finished without high-confidence findings.' : 'The model returned an empty array for this pass.', p.id));
+  }
 }
+
 function handle(kind, data) {
   if (kind === 'error') { termWrite(`ERROR: ${data.error}`, 'term-err'); throw new Error(data.error); }
   if (kind === 'source') {
     activeSource = data.source; setDiff(activeSource, data.diff); coverage(data.source, data.stats);
     termWrite(`DIFF  ${data.source.title || 'unified diff'} · ${data.stats.reviewedFiles}/${data.stats.files} files · ${data.stats.chunks} chunk(s) (${data.stats.skippedFiles} skipped)`, 'term-ok');
   }
-  if (kind === 'pass-start') { mark(data.id, 'STARTING'); termWrite(`SPAWN pass=${data.id.toUpperCase()} (parallel Promise.all)`); }
+  if (kind === 'pass-start') { setPassWaiting(data.id, 'Pass started in parallel…'); termWrite(`SPAWN pass=${data.id.toUpperCase()} (parallel Promise.all)`); }
   if (kind === 'chunk-start') {
     launch ??= performance.now();
-    if (!timings.has(data.id)) timings.set(data.id, { started: launch, state: 'live' });
-    mark(data.id, `CHUNK ${data.chunk}`);
+    setPassWaiting(data.id, `Streaming chunk ${data.chunk} from Fireworks Ultra-Fast…`);
     termWrite(`SSE   pass=${data.id.toUpperCase()} chunk=${data.chunk} streaming from Fireworks Ultra-Fast…`);
-    drawRace(); drawTimeline();
+    drawRace();
   }
   if (kind === 'first-token') {
-    mark(data.id, `${num(data.ttftMs, ' ms', 0)} TTFT`);
-    if (data.chunk === 1 && timings.has(data.id)) timings.get(data.id).ttft = data.ttftMs;
+    setPassWaiting(data.id, `First token in ${Math.round(data.ttftMs)} ms · streaming…`);
     first = Math.min(first, data.ttftMs); $('ttft').textContent = num(first, ' ms', 0);
     termWrite(`TTFT  pass=${data.id.toUpperCase()} first-token=${Math.round(data.ttftMs)}ms`, 'term-ok');
   }
   if (kind === 'pass-finish') {
     finished.set(data.id, data);
-    if (timings.has(data.id) || data.calls.length) timings.set(data.id, { state: data.status, duration: data.latencyMs, ttft: data.calls[0]?.ttftMs ?? timings.get(data.id)?.ttft });
     const count = (data.findings?.length || 0) + (data.tests?.length || 0);
     termWrite(`DONE  pass=${data.id.toUpperCase()} status=${data.status.toUpperCase()} latency=${(data.latencyMs / 1000).toFixed(2)}s items=${count}`, data.status === 'done' ? 'term-ok' : 'term-warn');
-    passResult(data); updateCounts(); syncTabBadges(); drawTimeline(); drawRace();
+    passResult(data); syncTabBadges(); drawRace();
   }
   if (kind === 'result') {
     report = data;
-    const previousDiff = diffText;
     if (data.diff || data.source?.diff) setDiff(data.source || activeSource, data.diff);
-    for (const p of data.passes) {
-      const alreadyRendered = finished.has(p.id) && previousDiff === diffText;
-      finished.set(p.id, p);
-      if (timings.has(p.id) || p.calls.length) timings.set(p.id, { state: p.status, duration: p.latencyMs, ttft: p.calls[0]?.ttftMs ?? timings.get(p.id)?.ttft });
-      if (!alreadyRendered) passResult(p);
-    }
-    updateCounts(); syncTabBadges(); drawTimeline(performance.now(), true); drawRace(performance.now(), data.telemetry);
+    for (const p of data.passes) { finished.set(p.id, p); passResult(p); }
+    syncTabBadges(); drawRace(performance.now(), data.telemetry);
     coverage(data.source, data.stats); setStats(launch !== null || data.telemetry.calls > 0 ? data.telemetry : undefined);
     $('copy-md').disabled = $('save').disabled = false;
     const problem = data.passes.find(p => p.status === 'failed' || p.status === 'partial');
-    if (problem) banner(`Review incomplete. ${problem.warnings[0] || 'See the pass details.'}`);
+    if (problem) banner(`Review incomplete. ${problem.warnings[0] || 'See the pass details.'}`, 'warn');
     $('status').textContent = data.telemetry.complete ? 'Live review complete.' : data.keySource === 'offline' ? 'Offline mode · no live inference telemetry.' : 'Review finished with limited coverage.';
     const tm = data.telemetry;
     termWrite(`FINAL wall=${num(tm.wallMs / 1000, 's', 2)} · rate=${num(tm.tokensPerSecond, ' tok/s')} · cost=${Number.isFinite(tm.estimatedCost) ? '$' + tm.estimatedCost.toFixed(5) : 'n/a'} · speedup=${Number.isFinite(tm.parallelSpeedup) ? tm.parallelSpeedup + 'x' : 'n/a'}`, 'term-ok');
   }
 }
+
 async function run(input) {
   if (busy) return;
   busy = true; report = undefined; first = Infinity; began = performance.now();
-  finished.clear(); timings.clear(); launch = null;
-  activeSource = undefined; diffText = ''; diffFiles = new Map(); inputDiff = input.diff || '';
+  finished.clear(); launch = null;
+  activeSource = undefined; diffText = ''; diffFiles = new Map();
+  inputDiff = input.diff ?? (input.sample ? sampleDiffs[input.sample] || '' : '');
+  if (input.pr) $('raw').value = '';
   $('diff-view').hidden = true; $('diff-lines').replaceChildren();
-  updateCounts(); syncTabBadges(); drawTimeline(); drawRace();
-  $('run').textContent = 'Cancel review'; $('copy-md').disabled = $('save').disabled = true;
-  for (const id of ids) { delete $(id).dataset.state; mark(id, 'WAITING'); panel(id).replaceChildren(el('p', 'Waiting for the diff…', 'muted')); }
-  $('coverage').textContent = 'Loading unified diff…'; banner(''); setStats(); $('status').textContent = 'Review running…';
+  syncTabBadges(); drawRace(); setStats();
+  $('run').textContent = 'Cancel review'; $('run').classList.add('is-busy');
+  $('copy-md').disabled = $('save').disabled = true;
+  for (const id of ids) { delete $(id).dataset.state; setPassWaiting(id, 'Waiting for the diff…', 'waiting'); }
+  $('coverage').textContent = 'Loading unified diff…'; banner(''); $('status').textContent = 'Review running…';
   const targetLabel = input.sample ? `--preset ${input.sample}` : input.pr ? input.pr : '--stdin-diff';
   termReset(`patchpulse --parallel --model ${$('model').value} ${targetLabel}`);
   timer = setInterval(() => {
     if (report) return;
     const now = performance.now();
     $('wall').textContent = num((now - (launch ?? began)) / 1000, ' s', 2);
-    drawRace(now); drawTimeline(now);
+    drawRace(now);
   }, 80);
   controller = new AbortController();
   const key = $('key').value.trim();
   $('key').value = '';
   if (key.length >= 8 && inputDiff) inputDiff = inputDiff.split(key).join('[REDACTED]');
+  const payload = { ...input, model: $('model').value, offline: $('offline').checked };
+  if (key.length >= 8) {
+    if (typeof payload.diff === 'string') payload.diff = payload.diff.split(key).join('[REDACTED]');
+    if (typeof payload.pr === 'string') payload.pr = payload.pr.split(key).join('[REDACTED]');
+  }
   try {
-    const response = await fetch('/api/analyze', { method: 'POST', signal: controller.signal,
+    const response = await fetch('/api/analyze', {
+      method: 'POST', signal: controller.signal,
       headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream', ...(key ? { 'X-Fireworks-Api-Key': key } : {}) },
-      body: JSON.stringify({ ...input, model: $('model').value, offline: $('offline').checked }) });
-    if (!response.ok) throw new Error((await response.json()).error);
+      body: JSON.stringify(payload),
+    });
+    if (!response.ok) {
+      const payload = await response.json().catch(() => ({}));
+      throw new Error(payload.error || `Request failed (${response.status}).`);
+    }
     const reader = response.body.getReader(), decoder = new TextDecoder();
     let buffer = '';
+    const dispatch = frame => {
+      let type = 'message', data = '';
+      for (const line of frame.split(/\r?\n/)) {
+        if (line.startsWith('event:')) type = line.slice(6).trim();
+        else if (line.startsWith('data:')) data += (data ? '\n' : '') + line.slice(5).trimStart();
+      }
+      if (data) handle(type, JSON.parse(data));
+    };
     for (;;) {
       const { value, done } = await reader.read();
       if (done) break;
       buffer += decoder.decode(value, { stream: true });
-      let end;
-      while ((end = buffer.indexOf('\n\n')) !== -1) {
-        const event = buffer.slice(0, end); buffer = buffer.slice(end + 2);
-        const [type, data] = event.split('\n');
-        if (type?.startsWith('event: ') && data?.startsWith('data: ')) handle(type.slice(7), JSON.parse(data.slice(6)));
+      let match;
+      while ((match = /\r?\n\r?\n/.exec(buffer)) !== null) {
+        const frame = buffer.slice(0, match.index);
+        buffer = buffer.slice(match.index + match[0].length);
+        if (frame.trim()) dispatch(frame);
       }
     }
+    buffer += decoder.decode();
+    if (buffer.trim()) dispatch(buffer);
     if (!report) throw new Error('Stream ended without a report. Retry the review.');
   } catch (error) {
     controller.abort();
-    if (error.name !== 'AbortError') banner(error.message || 'Could not complete the review.');
+    if (error.name !== 'AbortError') banner(error.message || 'Could not complete the review.', 'error');
     if (!report) {
-      for (const id of ids) if (!finished.has(id)) {
-        mark(id, 'STOPPED'); panel(id).replaceChildren(el('p', 'No result for this pass.', 'muted'));
-      }
-      drawRace(performance.now(), undefined, true); drawTimeline(performance.now(), true);
+      for (const id of ids) if (!finished.has(id)) setPassWaiting(id, 'No result for this pass.', 'stopped');
+      drawRace(performance.now(), undefined, true);
     }
     $('status').textContent = error.name === 'AbortError' ? 'Review cancelled.' : 'Review stopped.';
-  } finally { clearInterval(timer); busy = false; $('run').textContent = 'Run review →'; }
+  } finally {
+    clearInterval(timer); busy = false;
+    $('run').textContent = 'Analyze PR'; $('run').classList.remove('is-busy');
+  }
 }
+
 $('form').addEventListener('submit', event => {
   event.preventDefault();
   if (busy) return controller.abort();
-  const diff = $('raw').value.trimStart(), pr = $('pr').value.trim();
-  if ($('raw-block').open && diff) return run({ diff });
+  const pr = $('pr').value.trim(), diff = $('raw').value.trim();
   if (pr) return run({ pr });
-  banner('Enter a GitHub PR URL, paste a diff, or select a preset.');
+  if (diff) return run({ diff });
+  banner('Enter a GitHub PR URL, paste a unified diff, or select a scenario.', 'warn');
 });
+
+$('diff-close')?.addEventListener('click', () => { $('diff-view').hidden = true; $('diff-lines').replaceChildren(); });
+
+$('copy-cli').addEventListener('click', () => copy('node src/cli.mjs --sample defi', 'Copied CLI command.').then(() => flashLabel($('copy-cli'), 'Copied!')).catch(e => banner(e.message, 'error')));
+$('copy-install').addEventListener('click', () => copy('git clone https://github.com/mahofmahof/patchpulse && cd patchpulse && npm start', 'Copied quick-start command.').then(() => flashLabel($('copy-install'), 'Copied!')).catch(e => banner(e.message, 'error')));
+
 async function exportReport(format) {
-  const r = await fetch('/api/export', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ format, report }) });
-  if (!r.ok) throw new Error((await r.json()).error || 'Export failed.');
-  return r;
+  const response = await fetch('/api/export', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ format, report }) });
+  if (!response.ok) {
+    const payload = await response.json().catch(() => ({}));
+    throw new Error(payload.error || 'Export failed.');
+  }
+  return response;
 }
-$('copy-md').addEventListener('click', async () => { try { await copy(await (await exportReport('md')).text(), 'Copied Markdown PR comment.'); } catch (e) { banner(e.message); } });
-$('save').addEventListener('click', async () => { try {
-  const href = URL.createObjectURL(await (await exportReport('sarif')).blob());
-  const a = el('a'); a.href = href; a.download = 'patchpulse.sarif'; a.click(); setTimeout(() => URL.revokeObjectURL(href), 1000);
-  $('status').textContent = 'SARIF downloaded.';
-} catch (e) { banner(e.message); } });
+
+$('copy-md').addEventListener('click', async () => {
+  try { await copy(await (await exportReport('md')).text(), 'Copied Markdown PR comment.'); flashLabel($('copy-md'), 'Copied!'); }
+  catch (e) { banner(e.message, 'error'); }
+});
+
+$('save').addEventListener('click', async () => {
+  try {
+    const href = URL.createObjectURL(await (await exportReport('sarif')).blob());
+    const link = el('a'); link.href = href; link.download = 'patchpulse.sarif'; link.click();
+    setTimeout(() => URL.revokeObjectURL(href), 1000);
+    $('status').textContent = 'SARIF downloaded.';
+    flashLabel($('save'), 'Downloaded!');
+  } catch (e) { banner(e.message, 'error'); }
+});
+
 async function boot() {
   const health = await (await fetch('/api/health')).json();
-  $('connection').textContent = health.nexusConnected ? 'Fireworks Nexus Connected' : health.connected ? 'Fireworks environment key found' : 'Offline · key optional for previews';
-  $('connection').classList.toggle('connected', health.connected);
+  setConnection(health.nexusConnected ? 'Fireworks Nexus Connected' : health.connected ? 'Fireworks environment key found' : 'Offline · key optional for previews', health.connected);
   $('key-block').open = !health.connected;
-  $('model').replaceChildren(...health.models.map(m => new Option(m.name, m.id))); $('model').value = health.defaultModel;
+  $('model').replaceChildren(...health.models.map(m => new Option(m.name, m.id)));
+  $('model').value = health.defaultModel;
   const { samples } = await (await fetch('/api/samples')).json();
   for (const sample of samples) {
-    const btn = el('button', undefined, 'preset'); btn.type = 'button'; btn.append(el('span', sample.name), el('small', sample.detail));
-    btn.addEventListener('click', () => run({ sample: sample.id, live: !$('offline').checked })); $('presets').append(btn);
+    const btn = el('button', undefined, 'preset');
+    btn.type = 'button';
+    btn.append(el('strong', sample.name), el('small', sample.detail));
+    btn.addEventListener('click', () => {
+      $('pr').value = '';
+      $('raw').value = sampleDiffs[sample.id] || '';
+      $('diff-view').hidden = true;
+      run({ sample: sample.id, live: !$('offline').checked });
+    });
+    $('presets').append(btn);
   }
 }
-boot().catch(() => { $('connection').textContent = 'Configuration unavailable'; banner('Could not load the cockpit configuration. Reload and retry.'); });
+
+boot().catch(() => { setConnection('Configuration unavailable', false); banner('Could not load the cockpit configuration. Reload and retry.', 'error'); });
 </script>
 </body>
 </html>
