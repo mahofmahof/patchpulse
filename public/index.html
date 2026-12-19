@@ -168,14 +168,21 @@ pre { margin:.45rem 0; max-height:17rem; overflow:auto; padding:.58rem; font-siz
 .diff-line { display:grid; grid-template-columns:5ch 5ch minmax(max-content,1fr); min-width:max-content; padding:0 .55rem; gap:.6rem; }
 .diff-line[data-selected] { background:#392218; box-shadow:inset 3px 0 var(--orange); }
 .line-no { color:var(--quiet); text-align:right; }
-.term { margin:1.35rem 0 0; background:#07090c; border:1px solid var(--edge); }
-.term-head { display:flex; align-items:center; justify-content:space-between; gap:.75rem; padding:.5rem .85rem; background:#0d1117; border-bottom:1px solid var(--edge); font:600 .7rem/1 var(--mono); letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
+.hero { display:none; }
+.telemetry { grid-template-columns:1fr; }
+.timeline-card { display:none; }
+.summary-strip { display:none; }
+.race-body { padding:.65rem .85rem; gap:.55rem; }
+.stats { grid-template-columns:repeat(4, minmax(0, 1fr)); }
+.term { margin:1rem 0 0; background:#07090c; border:1px solid var(--edge); }
+.term-head { display:flex; align-items:center; justify-content:space-between; gap:.75rem; padding:.45rem .85rem; background:#0d1117; border-bottom:1px solid var(--edge); font:600 .7rem/1 var(--mono); letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
 .term-dots { display:flex; align-items:center; gap:.4rem; }
 .term-dots i { display:inline-block; width:8px; height:8px; border-radius:50%; background:#2a3340; }
 .term-dots i:first-child { background:#ff5a1f; }
 .term-dots i:nth-child(2) { background:#f59e0b; }
 .term-dots i:nth-child(3) { background:#10b981; }
-.term-body { margin:0; padding:.85rem 1rem; max-height:220px; overflow:auto; font:12.5px/1.6 var(--mono); color:#cbd5e1; white-space:pre-wrap; word-break:break-word; }
+.term-body { margin:0; padding:.75rem .95rem; max-height:170px; overflow:auto; font:12px/1.55 var(--mono); color:#cbd5e1; white-space:pre-wrap; word-break:break-word; }
+@media(max-width:760px) { .stats { grid-template-columns:repeat(2, minmax(0, 1fr)); } }
 .term-line { display:block; }
 .term-ts { color:#64748b; margin-right:.55rem; }
 .term-cmd { color:#ff5a1f; font-weight:600; }
@@ -237,7 +244,7 @@ footer { background:var(--bg); color:var(--quiet); border-top:1px solid var(--ed
   </section>
   <p class="banner" role="alert" id="banner" hidden></p><p class="status" id="status" role="status">Ready to review.</p>
   <section class="telemetry" aria-label="Live telemetry">
-    <div class="surface">
+    <div class="surface timeline-card">
       <div class="cap"><h2><span class="section-index">03 //</span> Parallel pass timeline</h2><span class="cap-note ttft-key" title="Time to first token on the first chunk">FIRST-CHUNK TTFT</span></div>
       <div class="timeline" id="timeline">
         <div class="time-row axis" aria-hidden="true"><span>CHANNEL</span><span class="axis-values"><span>0</span><span id="axis-mid">500</span><span id="axis-max">1,000 ms</span></span><span class="time-value">LATENCY</span></div>
@@ -245,7 +252,7 @@ footer { background:var(--bg); color:var(--quiet); border-top:1px solid var(--ed
       <p class="cap-note timeline-note">Shared start · elapsed time per pass</p>
     </div>
     <div class="surface">
-      <div class="cap"><h2>Run metrics</h2><span class="cap-note">PROVIDER USAGE</span></div>
+      <div class="cap"><h2>Run metrics</h2><span class="cap-note">FIREWORKS ULTRA-FAST</span></div>
       <dl class="stats">
         <div><dt>Wall time</dt><dd id="wall">—</dd><small id="speedup">Three independent passes</small></div>
         <div><dt>Aggregate speed</dt><dd id="rate">—</dd><small id="tokens">Provider-reported output</small></div>
@@ -269,7 +276,7 @@ footer { background:var(--bg); color:var(--quiet); border-top:1px solid var(--ed
   </section>
   <section class="term" aria-label="Live stream terminal">
     <div class="term-head">
-      <span class="term-dots"><i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i><span>05 // LIVE STREAM TERMINAL · patchpulse@fireworks-nexus</span></span>
+      <span class="term-dots"><i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i><span>LIVE TERMINAL · patchpulse@fireworks-nexus</span></span>
       <button class="aux" type="button" id="term-clear">Clear</button>
     </div>
     <div class="term-body" id="term-log" role="log" aria-live="polite"><span class="term-line"><span class="term-ts">[READY]</span><span class="term-cmd">patchpulse@fireworks-nexus:~$</span> awaiting PR URL, diff, or preset <span class="term-cursor" aria-hidden="true"></span></span></div>
