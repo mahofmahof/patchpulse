@@ -100,7 +100,7 @@ export async function analyze(source, { model = DEFAULT_MODEL, byok, onProgress 
   const { chunks, stats, locations } = prepareDiff(redact(diff));
   if (!stats.files) throw new InputError('No unified diff file headers were found.');
   const publicSource = Object.fromEntries(Object.entries(meta).map(([k, v]) => [k, typeof v === 'string' ? redact(v) : v]));
-  onProgress('source', { source: publicSource, stats });
+  onProgress('source', { source: publicSource, stats, diff: typeof source?.diff === 'string' ? redact(source.diff.slice(0, 60_000)) : '' });
   const start = performance.now();
   const results = await Promise.all(passes.map(async pass => {
     const started = performance.now();
