@@ -1,0 +1,315 @@
+diff --git a/README.md b/README.md
+index a070b0d..9557dc0 100644
+--- a/README.md
++++ b/README.md
+@@ -68,3 +68,18 @@ python3 tools/gen_abi.py    # regenerates src/Abi.antt from tools/ts_ix.json
+ 
+ `tools/ts_ix.json` is regenerated from a percolator-cli checkout with `npx tsx tools/ts_ix.ts`
+ (the imports point at `./src/lean/`).
++
++### Replay ABI fixtures with Lean
++
++With a local checkout of `percolator-lean` at `f216be7` and its Lean toolchain installed, run:
++
++```sh
++python3 tools/gen_abi.py --check-lean ../percolator-lean
++```
++
++This runs the original Lean entrypoints on the serialized fixture inputs at slot 123.
++It checks insurance request, cancel, close and the zero-payout withdrawal path, plus vault cancel.
++For vault settlement, the receipt unlocks at slot 500. Settling it at slot 123 must return
++`VErr.withdrawTimerActive` (514).
++The two checkers share the expected receipt and pool bytes, rent refund and return codes.
++Comparisons are before account reaping. Paying CPIs and SBF execution are outside this check.
+diff --git a/tools/ReplayAbi.lean b/tools/ReplayAbi.lean
+new file mode 100644
+index 0000000..3cb2056
+--- /dev/null
++++ b/tools/ReplayAbi.lean
+@@ -0,0 +1,65 @@
++import Lean.Data.Json
++import Percolator.InsuranceModule
++import Percolator.PercolatorVault
++
++open Lean LeanSVM
++
++local instance : FromJson UInt8 where
++  fromJson? value := do
++    let n ← value.getNat?
++    if n ≥ 256 then throw s!"invalid byte {n}"
++    return n.toUInt8
++
++private inductive Observation where
++  | bytesOf (label : String) (offset : Nat) (expected : Array UInt8)
++  | lamOf (label : String) (offset : Nat) (expected : UInt64)
++  deriving FromJson
++
++private structure Replay where
++  name : String
++  program : String
++  slot : UInt64
++  image : Array UInt8
++  code : UInt64
++  checks : Array Observation
++  deriving FromJson
++
++/-- Execute the reference entrypoint before account reaping, as in the AnTT ABI fixtures. -/
++private def runReplay (c : Replay) : IO Unit := do
++  let entry ← match c.program with
++    | "100" => pure Percolator.InsuranceModule.entrypoint
++    | "101" => pure Percolator.PercolatorVault.entrypoint
++    | id => throw <| IO.userError s!"{c.name}: unknown fixture program {id}"
++  let initial : SvmState := {
++    slot := c.slot
++    mem := fun addr =>
++      if addr < ACC_MEM_LO then 0 else c.image[(addr - ACC_MEM_LO).toNat]?.getD 0
++    cpiHandler := fun mem _ => (1, mem)
++  }
++  let (code, finalState) := entry ACC_MEM_LO initial
++  unless code == c.code do
++    throw <| IO.userError s!"{c.name}: expected return code {c.code}, got {code}"
++  for check in c.checks do
++    match check with
++    | .lamOf label offset expected =>
++      let actual := finalState.readU64 (ACC_MEM_LO + offset.toUInt64 + ABI.accLamportsOffset)
++      unless actual == expected do
++        throw <| IO.userError s!"{label}: expected {expected} lamports, got {actual}"
++    | .bytesOf label offset expected =>
++      let account := ACC_MEM_LO + offset.toUInt64
++      let len := finalState.readU64 (account + ABI.accDataLenOffset)
++      unless len.toNat == expected.size do
++        throw <| IO.userError s!"{label}: expected {expected.size} data bytes, got {len}"
++      let data := AccountView.dataPtr account
++      for i in [:expected.size] do
++        let actual := finalState.mem (data + i.toUInt64)
++        unless actual == expected[i]! do
++          throw <| IO.userError s!"{label}: byte {i}: expected {expected[i]!}, got {actual}"
++  IO.println s!"ok {c.name}"
++
++def main (args : List String) : IO Unit := do
++  let [file] := args | throw <| IO.userError "usage: lean --run ReplayAbi.lean CASES.json"
++  let json ← IO.ofExcept <| Json.parse (← IO.FS.readFile file)
++  let cases ← IO.ofExcept <| fromJson? (α := Array Replay) json
++  if cases.isEmpty then throw <| IO.userError "no ABI cases to replay"
++  for c in cases do runReplay c
+diff --git a/tools/gen_abi.py b/tools/gen_abi.py
+index ed530cd..246c1f1 100644
+--- a/tools/gen_abi.py
++++ b/tools/gen_abi.py
+@@ -4,7 +4,11 @@
+ with Python's struct at the offsets of percolator-lean (InsuranceModule.lean InsPoolOff/InsRecOff,
+ PercolatorVault.lean PvOff/PvRecOff, Layout.lean MktOff), and compare the post-state bytes with the
+ bytes this script computes by following the Lean handler code. Nothing here comes from the AnTT text."""
+-import json, struct, os
++import argparse, json, struct, os
++import subprocess
++import tempfile
++from pathlib import Path
++from typing import NamedTuple
+ HERE = os.path.dirname(os.path.abspath(__file__))
+ ix = {x["name"]: x for x in json.load(open(os.path.join(HERE, "ts_ix.json")))}
+ 
+@@ -31,12 +35,37 @@ def market(market_id=77, ins=40_000, fronted=0):
+     u64(b, 184, ins); u64(b, 360, fronted); return b
+ 
+ def lit(b): return "[ " + ", ".join(str(x) for x in b) + " ]" if len(b) else "[]"
+-def acc(lam, owner, b): return f"record {{ lamports = {lam}; owner = {owner}; executable = false; bytes = {lit(b)} }}"
++class Account(NamedTuple):
++    lamports: int
++    owner: int
++    data: bytes
++
++    def __str__(self):
++        return f"record {{ lamports = {self.lamports}; owner = {self.owner}; executable = false; bytes = {lit(self.data)} }}"
++
++
++databases = {}
++instructions = {}
++replays = {}
++
+ def db(name, accts):
++    databases[name] = dict(accts)
+     s = f"abbrev pub {name} : Db\n{name} k =\n"
+     for k, a in accts: s += f"  cond (eqb k {k}) ({a}) (\n"
+     return s + "  empty" + ")" * len(accts) + "\n"
++
++def paired(label, handler, ix_name, db_name, projection, expected, key=None):
++    """Use one observation for both the AnTT equality and the Lean replay."""
++    observations = replays.setdefault((ix_name, db_name), [])
++    observations.append((label, projection, key, expected))
++    term = f"{projection} ({handler} {ix_name} {db_name})"
++    if key is not None:
++        term += f" {key}"
++    rhs = lit(expected) if projection == "bytesOf" else expected
++    return f"{label} : {term} ≡ {rhs}\nunfolding K\n{label} = refl\n"
++
+ def ixlit(name, x):
++    instructions[name] = x
+     ks = [k["key"] for k in x["keys"]]
+     sg = [k["key"] for k in x["keys"] if k["s"]]; wr = [k["key"] for k in x["keys"] if k["w"]]
+     L = lambda xs: "[ " + ", ".join(xs) + " ]" if xs else "[]"
+@@ -108,8 +137,8 @@ def ixlit(name, x):
+ """]
+ RL, PL, OL = 1_837_440, 2_060_160, 1_000_000_000
+ def insdb(name, rec, mkt=None, pl=None, extra=()):
+-    accts = [(P, acc(PL, MOD, pl or pool())), (1, acc(RL, MOD, rec)), (2, acc(OL, 0, buf(0))),
+-             (4, acc(1, PERC, mkt or market()))] + list(extra)
++    accts = [(P, Account(PL, MOD, pl or pool())), (1, Account(RL, MOD, rec)), (2, Account(OL, 0, buf(0))),
++             (4, Account(1, PERC, mkt or market()))] + list(extra)
+     return db(name, accts)
+ 
+ # CancelWithdraw (op 5)
+@@ -117,15 +146,15 @@ def insdb(name, rec, mkt=None, pl=None, extra=()):
+ for o in (88, 112, 96, 120): u64(exp, o, 0)
+ u64(exp, 104, SLOT)
+ out += [ixlit("ixCancel", ix["insCancelWithdraw"]), insdb("dbCancel", r0),
+-        f"fx-ins-cancel : bytesOf (cancel ixCancel dbCancel) 1 ≡ {lit(exp)}\nunfolding K\nfx-ins-cancel = refl\n"]
++        paired("fx-ins-cancel", "cancel", "ixCancel", "dbCancel", "bytesOf", exp, 1)]
+ 
+ # RequestWithdraw (op 4): nav = I + F = 40000, cap = 600 * 40000 / 10000
+ r1 = receipt(pending=0); exp = bytearray(r1)
+ u64(exp, 88, 600); u64(exp, 112, SLOT); u64(exp, 96, SLOT + 10); u64(exp, 120, 600 * 40_000 // 10_000)
+ out += [ixlit("ixRequest", ix["insRequestWithdraw"]), insdb("dbRequest", r1), insdb("dbRequestBusy", receipt()),
+-        f"fx-ins-request : bytesOf (requestWithdraw ixRequest dbRequest) 1 ≡ {lit(exp)}\nunfolding K\nfx-ins-request = refl\n",
++        paired("fx-ins-request", "requestWithdraw", "ixRequest", "dbRequest", "bytesOf", exp, 1),
+         "-- a second request while one is pending: IErr.withdrawAlreadyPending = 514\n"
+-        "fx-ins-request-busy : codeOf (requestWithdraw ixRequest dbRequestBusy) ≡ 514\nunfolding K\nfx-ins-request-busy = refl\n"]
++        + paired("fx-ins-request-busy", "requestWithdraw", "ixRequest", "dbRequestBusy", "codeOf", 514)]
+ 
+ # Withdraw (op 2) against a re-created market (marketId 78 != 77): payout 0, no CPI, shares burn
+ burn = 1_234; pend = 1_500; cap = 800
+@@ -134,10 +163,10 @@ def insdb(name, rec, mkt=None, pl=None, extra=()):
+ u64(er, 88, pend - burn); u64(er, 120, cap - burn * cap // pend)
+ out += [ixlit("ixWithdraw", ix["insWithdrawNoMin"]), ixlit("ixWithdrawMin", ix["insWithdraw"]),
+         insdb("dbWithdrawDead", rw_, mkt=market(market_id=78)),
+-        f"fx-ins-withdraw-receipt : bytesOf (withdraw coreFail ixWithdraw dbWithdrawDead) 1 ≡ {lit(er)}\nunfolding K\nfx-ins-withdraw-receipt = refl\n",
+-        f"fx-ins-withdraw-pool : bytesOf (withdraw coreFail ixWithdraw dbWithdrawDead) {P} ≡ {lit(ep)}\nunfolding K\nfx-ins-withdraw-pool = refl\n",
++        paired("fx-ins-withdraw-receipt", "withdraw coreFail", "ixWithdraw", "dbWithdrawDead", "bytesOf", er, 1),
++        paired("fx-ins-withdraw-pool", "withdraw coreFail", "ixWithdraw", "dbWithdrawDead", "bytesOf", ep, P),
+         "-- the same withdrawal with minPayout = 7 pays 0: IErr.minPayoutNotMet = 515\n"
+-        "fx-ins-withdraw-min : codeOf (withdraw coreFail ixWithdrawMin dbWithdrawDead) ≡ 515\nunfolding K\nfx-ins-withdraw-min = refl\n"]
++        + paired("fx-ins-withdraw-min", "withdraw coreFail", "ixWithdrawMin", "dbWithdrawDead", "codeOf", 515)]
+ 
+ # Withdraw (op 2) against the live market, paid through the reference Core (Ins.Promises.coreRef):
+ # payout = min(floor(1234 * 40000 / 10000), floor(1234 * 800 / 1500)) = 658, credited to destToken (key 5)
+@@ -145,7 +174,7 @@ def tok165(mint, owner, amount):
+     b = buf(165); key(b, 0, mint); key(b, 32, owner); u64(b, 64, amount); u8(b, 108, 1); return b
+ pay = min(burn * 40_000 // 10_000, burn * cap // pend)
+ dt = tok165(6, 2, 1_000); edt = bytearray(dt); u64(edt, 64, 1_000 + pay)
+-out += [insdb("dbWithdrawLive", receipt(), extra=[(5, acc(2_039_280, TOKEN, dt))]),
++out += [insdb("dbWithdrawLive", receipt(), extra=[(5, Account(2_039_280, TOKEN, dt))]),
+         f"fx-ins-withdraw-paid : bytesOf (withdraw coreRef ixWithdraw dbWithdrawLive) 5 ≡ {lit(edt)}\nunfolding K\nfx-ins-withdraw-paid = refl\n",
+         f"fx-ins-withdraw-paid-receipt : bytesOf (withdraw coreRef ixWithdraw dbWithdrawLive) 1 ≡ {lit(er)}\nunfolding K\nfx-ins-withdraw-paid-receipt = refl\n"]
+ 
+@@ -158,8 +187,8 @@ def tok165(mint, owner, amount):
+ edex = bytearray(dexb2); u64(edex, 88, 1_000_000 - pay); u64(edex, 104, 40_000 - pay)
+ emk = bytearray(mk2); u64(emk, 184, 40_000 - pay)
+ evt = bytearray(vt); u64(evt, 64, 1_000_000 - pay)
+-out += [insdb("dbWithdrawCore", receipt(), mkt=mk2, extra=[(5, acc(2_039_280, TOKEN, dt)), (3, acc(1, PERC, dexb2)),
+-          (7, acc(2_039_280, TOKEN, vt)), (6, acc(1_461_600, TOKEN, mintb))]),
++out += [insdb("dbWithdrawCore", receipt(), mkt=mk2, extra=[(5, Account(2_039_280, TOKEN, dt)), (3, Account(1, PERC, dexb2)),
++          (7, Account(2_039_280, TOKEN, vt)), (6, Account(1_461_600, TOKEN, mintb))]),
+         "abbrev coreLinked : Ix → Db → Res Db\ncoreLinked = coreProgram tokenProgram\n",
+         f"fx-linked-dest : bytesOf (withdraw coreLinked ixWithdraw dbWithdrawCore) 5 ≡ {lit(edt)}\nunfolding K\nfx-linked-dest = refl\n",
+         f"fx-linked-vault : bytesOf (withdraw coreLinked ixWithdraw dbWithdrawCore) 7 ≡ {lit(evt)}\nunfolding K\nfx-linked-vault = refl\n",
+@@ -197,10 +226,10 @@ def L(xs): return "[ " + ", ".join(str(x) for x in xs) + " ]"
+ # CloseReceipt (op 3) of an empty receipt: zeroed + "DEAD", rent to the owner
+ rc = receipt(shares=0, pending=0); er = buf(136); u32(er, 0, 0x44454144)
+ out += [ixlit("ixClose", ix["insCloseReceipt"]), insdb("dbClose", rc),
+-        f"fx-ins-close : bytesOf (closeReceipt ixClose dbClose) 1 ≡ {lit(er)}\nunfolding K\nfx-ins-close = refl\n",
+-        f"fx-ins-close-rent : lamOf (closeReceipt ixClose dbClose) 2 ≡ {OL + RL}\nunfolding K\nfx-ins-close-rent = refl\n",
++        paired("fx-ins-close", "closeReceipt", "ixClose", "dbClose", "bytesOf", er, 1),
++        paired("fx-ins-close-rent", "closeReceipt", "ixClose", "dbClose", "lamOf", OL + RL, 2),
+         "-- closing a receipt that still holds shares: IErr.sharesNonzero = 509\n"
+-        "fx-ins-close-nonempty : codeOf (closeReceipt ixClose dbCancel) ≡ 509\nunfolding K\nfx-ins-close-nonempty = refl\n"]
++        + paired("fx-ins-close-nonempty", "closeReceipt", "ixClose", "dbCancel", "codeOf", 509)]
+ 
+ # ---------------- PercolatorVault fixtures (Lean PercolatorVault.lean offsets)
+ VP = 101
+@@ -217,8 +246,8 @@ def tokacc(mint, owner, amount):
+ dexb = buf(136); u32(dexb, 0, 0x58454450); key(dexb, 8, 27)
+ pfl = buf(976)          # vault portfolio: totalIm = 0, so the exit gate passes
+ def vdb(name, v, r):
+-    return db(name, [(20, acc(3_000_000, VP, v)), (21, acc(2_143_680, VP, r)), (22, acc(OL, 0, buf(0))),
+-                     (23, acc(2_039_280, TOKEN, tokacc(27, 22, 0))), (24, acc(1, PERC, dexb)), (25, acc(1, PERC, pfl))])
++    return db(name, [(20, Account(3_000_000, VP, v)), (21, Account(2_143_680, VP, r)), (22, Account(OL, 0, buf(0))),
++                     (23, Account(2_039_280, TOKEN, tokacc(27, 22, 0))), (24, Account(1, PERC, dexb)), (25, Account(1, PERC, pfl))])
+ def accrue(b, slot):
+     sh, pe, last, cum = [struct.unpack_from("<Q", b, o)[0] for o in (72, 88, 144, 136)]
+     active = sh - pe if sh >= pe else 0; dt = slot - last if slot > last else 0
+@@ -233,8 +262,8 @@ def accrue(b, slot):
+ for o in (88, 112, 96, 120): u64(er, o, 0)
+ u64(er, 104, SLOT)
+ out += [ixlit("ixPvCancel", ix["pvCancelWithdraw"]), vdb("dbPv", v0, r0),
+-        f"fx-pv-cancel-receipt : bytesOf (cancelW ixPvCancel dbPv) 21 ≡ {lit(er)}\nunfolding K\nfx-pv-cancel-receipt = refl\n",
+-        f"fx-pv-cancel-vault : bytesOf (cancelW ixPvCancel dbPv) 20 ≡ {lit(ev)}\nunfolding K\nfx-pv-cancel-vault = refl\n"]
++        paired("fx-pv-cancel-receipt", "cancelW", "ixPvCancel", "dbPv", "bytesOf", er, 21),
++        paired("fx-pv-cancel-vault", "cancelW", "ixPvCancel", "dbPv", "bytesOf", ev, 20)]
+ # RequestWithdrawVault (op 5): cap = 2500 * 40000 / 50000
+ v1, r1 = vault(tpend=0), vrec(pending=0, unlock=0, cap=0); ev, er = bytearray(v1), bytearray(r1)
+ u64(ev, 296, 2_500); accrue(er, SLOT); u64(er, 88, 2_500); u64(er, 112, SLOT); u64(er, 96, SLOT + 30); u64(er, 120, 2_500 * 40_000 // 50_000)
+@@ -255,7 +284,7 @@ def accrue(b, slot):
+         "fx-pv-settle-cpi : codeOf (settle env0 coreFail ixPvSettle dbPvMatured) ≡ 1\nunfolding K\nfx-pv-settle-cpi = refl\n",
+         "-- before the timer: VErr.withdrawTimerActive = 514\n",
+         vdb("dbPvEarly", vault(), vrec(unlock=500)),
+-        "fx-pv-settle-early : codeOf (settle env0 coreNop ixPvSettle dbPvEarly) ≡ 514\nunfolding K\nfx-pv-settle-early = refl\n",
++        paired("fx-pv-settle-early", "settle env0 coreNop", "ixPvSettle", "dbPvEarly", "codeOf", 514),
+         "-- right after a settle the queue is empty: VErr.withdrawNotRequested = 512\n",
+         vdb("dbPvSettled", ev, er),
+         "fx-pv-settle-twice : codeOf (settle env0 coreNop ixPvSettle dbPvSettled) ≡ 512\nunfolding K\nfx-pv-settle-twice = refl\n"]
+@@ -268,9 +297,9 @@ def accrue(b, slot):
+ epf = bytearray(pflv); u64(epf, 88, 40_000 - 1800)
+ evv = bytearray(vtv); u64(evv, 64, 1_000_000 - 1800)
+ edst = tokacc(27, 22, 1800)
+-out += [db("dbPvCore", [(20, acc(3_000_000, VP, vault())), (21, acc(2_143_680, VP, vrec())), (22, acc(OL, 0, buf(0))),
+-            (23, acc(2_039_280, TOKEN, tokacc(27, 22, 0))), (24, acc(1, PERC, dexv)), (25, acc(1, PERC, pflv)),
+-            (28, acc(2_039_280, TOKEN, vtv)), (27, acc(1_461_600, TOKEN, mintv))]),
++out += [db("dbPvCore", [(20, Account(3_000_000, VP, vault())), (21, Account(2_143_680, VP, vrec())), (22, Account(OL, 0, buf(0))),
++            (23, Account(2_039_280, TOKEN, tokacc(27, 22, 0))), (24, Account(1, PERC, dexv)), (25, Account(1, PERC, pflv)),
++            (28, Account(2_039_280, TOKEN, vtv)), (27, Account(1_461_600, TOKEN, mintv))]),
+         "abbrev core7 : Ix → Db → Res Db\ncore7 = coreProgram7 tokenProgram (λ i d. [])\n",
+         f"fx-pv-linked-dest : bytesOf (settle env0 core7 ixPvSettle dbPvCore) 23 ≡ {lit(edst)}\nunfolding K\nfx-pv-linked-dest = refl\n",
+         f"fx-pv-linked-vault : bytesOf (settle env0 core7 ixPvSettle dbPvCore) 28 ≡ {lit(evv)}\nunfolding K\nfx-pv-linked-vault = refl\n",
+@@ -310,4 +339,41 @@ def ser(ixj, dbacc):
+ img2, offs2 = ser(dupix, {1: (RL, MOD, r0), 2: (OL, 0, b"")})
+ out += [ixlit("ixDupAcc", dupix),
+         f"fx-image-dup : take 16 (drop {offs2[2]} (image ixDupAcc dbCancel)) ≡ {lit(img2[offs2[2]:offs2[2]+16])}\nunfolding K svm.Serial.image svm.Serial.slots svm.Serial.slotAt svm.Serial.fullSlot svm.Serial.slotHdr svm.Serial.slotTail svm.Bytes.le svm.Serial.firstIdx\nfx-image-dup = refl\n"]
+-open(os.path.join(HERE, "..", "src", "Abi.antt"), "w").write("\n".join(out))
++def write_replays(path):
++    cases = []
++    for (ix_name, db_name), observations in replays.items():
++        instruction = instructions[ix_name]
++        image, offsets = ser(instruction, databases[db_name])
++        keys = [int(k["key"]) for k in instruction["keys"]]
++        code = 0
++        checks = []
++        for label, projection, key, expected in observations:
++            if projection == "codeOf":
++                code = expected
++                continue
++            value = list(expected) if projection == "bytesOf" else str(expected)
++            checks.append({projection: dict(label=label, offset=offsets[keys.index(key)], expected=value)})
++        cases.append(dict(name=f"{ix_name}/{db_name}", program=instruction["prog"],
++                          slot=str(SLOT), image=list(image), code=str(code), checks=checks))
++    path.write_text(json.dumps(cases, separators=(",", ":")) + "\n")
++
++
++parser = argparse.ArgumentParser(description=__doc__)
++parser.add_argument("--check-lean", type=Path, metavar="PERCOLATOR_LEAN",
++                    help="replay paired ABI fixtures against a local percolator-lean checkout")
++args = parser.parse_args()
++abi_path = Path(HERE).parent / "src" / "Abi.antt"
++generated = "\n".join(out)
++if args.check_lean:
++    if not abi_path.is_file() or abi_path.read_text(encoding="utf-8") != generated:
++        parser.exit(1, "src/Abi.antt is missing or stale. Run python3 tools/gen_abi.py "
++                       "and review the diff before replaying.\n")
++    subprocess.run(["lake", "build", "Percolator.InsuranceModule", "Percolator.PercolatorVault"],
++                   cwd=args.check_lean, check=True)
++    with tempfile.TemporaryDirectory() as tmp:
++        cases = Path(tmp).resolve() / "cases.json"
++        write_replays(cases)
++        subprocess.run(["lake", "env", "lean", "--run", Path(HERE) / "ReplayAbi.lean", cases],
++                       cwd=args.check_lean, check=True)
++else:
++    abi_path.write_text(generated, encoding="utf-8")

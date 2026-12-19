@@ -1,0 +1,12 @@
+{
+  "name": "patchpulse",
+  "type": "module",
+  "version": "1.0.0",
+  "engines": { "node": ">=22" },
+  "bin": { "patchpulse": "./src/cli.mjs" },
+  "scripts": {
+    "start": "node src/server.mjs",
+    "test": "node --test test",
+    "demo": "node src/cli.mjs --preset percolator"
+  }
+}

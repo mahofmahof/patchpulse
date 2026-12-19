@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark"><title>PatchPulse — PR Review Cockpit</title>
+<style nonce="__CSP_NONCE__">
+:root{color-scheme:dark;--bg:#0b1018;--surface:#111a27;--edge:#28364a;--ink:#f0f6ff;--muted:#a9b9cd;--mint:#6df6cd;--blue:#a5baff;--amber:#ffca89;--red:#ff9baf;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 60% -20%,#173146,transparent 55%),var(--bg);color:var(--ink);font:15px/1.55 system-ui,sans-serif}button,input,textarea,select{font:inherit}button,select,summary{cursor:pointer}button,input,textarea,select{border:1px solid var(--edge);border-radius:.6rem;color:var(--ink);background:#0d1521;padding:.52rem .8rem}button:hover:not(:disabled){border-color:var(--mint);color:var(--mint)}button:disabled{opacity:.45;cursor:not-allowed}:focus-visible{outline:2px solid var(--mint);outline-offset:3px}input,textarea{width:100%}textarea{min-height:8rem;resize:vertical;font:13px/1.5 var(--mono)}[hidden]{display:none!important}header{border-bottom:1px solid var(--edge);background:#0e1722}.wrap{width:min(1260px,calc(100% - 2rem));margin:auto}.top{min-height:69px;display:flex;align-items:center;justify-content:space-between;gap:.8rem;flex-wrap:wrap;padding:.6rem 0}.brand{display:flex;align-items:center;gap:.64rem;font-size:1.18rem;font-weight:800;letter-spacing:-.035em}.mark{color:var(--mint);display:grid;place-items:center;width:31px;height:31px;border:1px solid #356a61;background:#152d33;border-radius:8px;font:700 18px var(--mono)}.tag,.eyebrow,.stats dt,.pass small,.meta,code{font-family:var(--mono)}.tag{font-size:.68rem;color:var(--muted);letter-spacing:.1em}.tools,.actions{display:flex;gap:.65rem;align-items:center;flex-wrap:wrap}.badge{padding:.22rem .6rem;border:1px solid var(--edge);border-radius:99px;font-size:.75rem;color:var(--muted)}.badge.connected{color:var(--mint);border-color:#38665d}.badge.connected:before{content:'● ';color:var(--mint)}main{padding:2rem 0 1.6rem}.eyebrow{color:var(--mint);font-size:.73rem;letter-spacing:.14em;margin:0}.hero h1{font-size:clamp(2rem,5vw,3.6rem);line-height:1.07;letter-spacing:-.06em;margin:.35rem 0}.muted,.hero p:last-child,footer{color:var(--muted)}.hero p:last-child{margin:.6rem 0 1.5rem}.surface,.stats>div,.pass{background:var(--surface);border:1px solid var(--edge);border-radius:.85rem}.surface{padding:1rem}.inputline{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.65rem;align-items:end}.field{display:grid;gap:.3rem;min-width:0}.field label{font-size:.84rem;font-weight:700}.primary{background:var(--mint);border-color:var(--mint);color:#09231b;font-weight:850;white-space:nowrap}.primary:hover:not(:disabled){background:#a4ffe7;color:#09231b}.presets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.55rem;margin:.85rem 0}.preset{text-align:left;font-weight:750}.preset span{display:block;font-weight:400;font-size:.76rem;color:var(--muted)}details{margin-top:.6rem}summary{font-size:.86rem;color:var(--blue);width:fit-content}details input,details textarea{margin-top:.4rem}.sourcefoot{display:flex;justify-content:space-between;flex-wrap:wrap;gap:.55rem;margin-top:.55rem}.sourcefoot label{display:flex;align-items:center;gap:.45rem;font-size:.82rem;color:var(--muted)}.sourcefoot input{width:auto;accent-color:var(--mint)}.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.64rem;margin:1rem 0}.stats>div{padding:.75rem .9rem}.stats dt{font-size:.68rem;color:var(--muted);letter-spacing:.06em;text-transform:uppercase}.stats dd{margin:.15rem 0 0;font:700 clamp(1.05rem,2.3vw,1.65rem) var(--mono);color:var(--mint)}.stats small{display:block;color:var(--muted);font-size:.71rem;margin-top:.22rem}.reporthead{display:flex;align-items:end;justify-content:space-between;gap:.65rem;flex-wrap:wrap;margin:1.45rem 0 .7rem}.reporthead h2{margin:0;font-size:1.15rem}.reporthead p{margin:.12rem 0 0;font-size:.78rem}.actions button{font-size:.78rem}.panels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.7rem}.pass{min-width:0;min-height:12rem;overflow:hidden}.pass header{display:flex;align-items:center;justify-content:space-between;padding:.75rem .83rem;gap:.4rem}.pass h3{font-size:.94rem;margin:0}.pass small{color:var(--blue);font-size:.69rem;text-align:right}.pass-body{padding:.7rem .82rem;overflow-wrap:anywhere}.pass-body p{margin:.3rem 0;font-size:.86rem}.entry{border-top:1px solid var(--edge);padding:.7rem 0}.entry:first-of-type{margin-top:.5rem}.entry h4{margin:.4rem 0;font-size:.91rem}.severity{font:700 .67rem var(--mono);border-radius:.3rem;padding:.18rem .33rem;background:#242d44;color:var(--blue)}.severity.HIGH,.severity.CRITICAL{background:#442331;color:var(--red)}.severity.MEDIUM{background:#433220;color:var(--amber)}.meta{color:var(--muted);font-size:.72rem}.banner,.warning{color:var(--amber)}.banner{border:1px solid #6e502e;background:#2b231b;padding:.65rem .8rem;border-radius:.6rem;margin:.65rem 0}.warning{border-left:2px solid #6e502e;padding-left:.5rem}pre{max-height:18rem;overflow:auto;background:#090f18;border:1px solid var(--edge);border-radius:.5rem;padding:.65rem;font:12px/1.5 var(--mono);white-space:pre}.entry button{font-size:.75rem}footer{border-top:1px solid var(--edge);padding:1rem 0 1.5rem;font-size:.78rem}.status{font-size:.8rem;color:var(--muted);min-height:1.4em;margin:.4rem 0}.busy .mark{animation:pulse 1s ease-in-out infinite alternate}@keyframes pulse{to{box-shadow:0 0 18px #6df6cd80}}@media(max-width:860px){.panels{grid-template-columns:1fr}.pass{min-height:0}}@media(max-width:580px){.presets,.inputline{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}.wrap{width:calc(100% - 1.2rem)}.tag{display:none}}@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style></head>
+<body>
+<header><div class="wrap top"><div class="brand"><span class="mark" aria-hidden="true">∿</span> PatchPulse <span class="tag">/ PR REVIEW COCKPIT</span></div><div class="tools"><span class="badge" id="connection">Checking Fireworks…</span><select aria-label="Ultra-Fast Open Models" id="model" title="Ultra-Fast Open Models"><option>Loading models…</option></select></div></div></header>
+<main class="wrap">
+  <section class="hero"><p class="eyebrow">DIFF IN · THREE PASSES IN PARALLEL</p><h1>Review the change before it ships.</h1><p>Security, invariants, and missing tests in one pass through your review queue.</p></section>
+  <form class="surface" id="form">
+    <div class="inputline"><div class="field"><label for="pr">GitHub pull request</label><input id="pr" type="text" placeholder="https://github.com/owner/repo/pull/123" autocomplete="off" spellcheck="false"></div><button class="primary" id="run" type="submit">Run review →</button></div>
+    <div class="presets" id="presets" aria-label="One-click presets"></div>
+    <details id="raw-block"><summary>Paste a unified diff</summary><textarea id="raw" aria-label="Raw unified diff" spellcheck="false" placeholder="diff --git a/src/example.mjs b/src/example.mjs"></textarea></details>
+    <div class="sourcefoot"><details id="key-block"><summary>Bring your own Fireworks key</summary><input type="password" id="key" aria-label="Fireworks API key" autocomplete="off" placeholder="Fireworks API key"></details><label><input type="checkbox" id="offline"> Offline preview (skip inference)</label></div>
+  </form>
+  <p class="banner" role="alert" id="banner" hidden></p><p class="status" id="status" role="status">Ready to review.</p>
+  <dl class="stats" aria-label="Live telemetry">
+    <div><dt>Wall time</dt><dd id="wall">—</dd><small id="speedup">Three independent passes</small></div>
+    <div><dt>Aggregate speed</dt><dd id="rate">—</dd><small id="tokens">Provider-reported output</small></div>
+    <div><dt>Fastest TTFT</dt><dd id="ttft">—</dd><small>Includes streamed reasoning</small></div>
+    <div><dt>Fireworks cost</dt><dd id="cost">—</dd><small id="savings">vs 60 tok/s · $15/M output</small></div>
+  </dl>
+  <div class="reporthead"><div><h2>Review results</h2><p class="muted" id="coverage">Coverage will appear when a diff is loaded.</p></div><div class="actions"><button id="copy-md" disabled>Copy Markdown PR Comment</button><button id="save" disabled>Download SARIF</button></div></div>
+  <section class="panels" aria-label="Review passes">
+    <article class="pass" id="security"><header><h3>01 / Security</h3><small>READY</small></header><div class="pass-body muted">Authorization, trust boundaries, and corrective changes.</div></article>
+    <article class="pass" id="invariants"><header><h3>02 / Invariants</h3><small>READY</small></header><div class="pass-body muted">State transitions, broken assumptions, and edge cases.</div></article>
+    <article class="pass" id="tests"><header><h3>03 / Missing tests</h3><small>READY</small></header><div class="pass-body muted">Coverage gaps and copyable suggestions when setup is visible.</div></article>
+  </section>
+</main>
+<footer><div class="wrap">Diff-only, advisory review. Check findings and test suggestions locally before merging. Live reviews send the filtered diff to Fireworks; avoid pasting secrets. The frontier comparison is a reference estimate, not a measured baseline.</div></footer>
+<script nonce="__CSP_NONCE__">
+'use strict';
+const $ = id => document.getElementById(id);
+const ids = ['security', 'invariants', 'tests'];
+const el = (tag, text, cls) => { const n = document.createElement(tag); if (text !== undefined) n.textContent = text; if (cls) n.className = cls; return n; };
+let report, busy = false, first = Infinity, began = 0, timer, controller;
+const num = (v, suffix, digits = 1) => Number.isFinite(v) ? `${v.toFixed(digits)}${suffix}` : '—';
+const panel = id => $(id).querySelector('.pass-body');
+const mark = (id, value) => $(id).querySelector('small').textContent = value;
+function banner(text) { $('banner').textContent = text; $('banner').hidden = !text; }
+function setStats(t = {}) {
+  $('wall').textContent = num(t.wallMs / 1000, ' s', 2);
+  $('rate').textContent = num(t.tokensPerSecond, ' tok/s');
+  $('ttft').textContent = num(t.fastestTTFT, ' ms', 0);
+  $('cost').textContent = Number.isFinite(t.estimatedCost) ? `$${t.estimatedCost.toFixed(5)}` : '—';
+  $('speedup').textContent = Number.isFinite(t.parallelSpeedup) ? `${t.parallelSpeedup}× vs summed call time` : 'Three independent passes';
+  $('tokens').textContent = Number.isFinite(t.outputTokens) ? `${t.outputTokens.toLocaleString()} output tokens` : 'Provider-reported output';
+  const delta = (value, format, label) => `${format(Math.abs(value))} ${value >= 0 ? label : (label === 'saved' ? 'extra' : 'slower')}`;
+  $('savings').textContent = Number.isFinite(t.costSavings) && Number.isFinite(t.timeSavingsMs)
+    ? `${delta(t.costSavings, v => '$' + v.toFixed(5), 'saved')} · ${delta(t.timeSavingsMs, v => (v / 1000).toFixed(1) + 's', 'faster')} est.` : 'vs 60 tok/s · $15/M output';
+}
+function coverage(source, s) {
+  const reasons = Object.entries(s.reasons).filter(([, n]) => n).map(([key, n]) => `${n} ${key === 'noHunks' ? 'without text hunks' : key}`).join(', ');
+  $('coverage').textContent = `${source.title || 'Unified diff'}${source.snapshot ? ' (snapshot)' : ''} · ${s.reviewedFiles}/${s.files} files · ${s.skippedFiles} skipped${reasons ? ` (${reasons})` : ''} · ${s.truncatedFiles} truncated${s.skippedHunks || s.clippedHunks ? ` (${s.skippedHunks} hunks skipped, ${s.clippedHunks} clipped)` : ''} · ${s.chunks} chunks`;
+  if (source.warning) banner(source.warning);
+}
+async function copy(text, label) {
+  if (!navigator.clipboard) throw new Error('Clipboard unavailable. Select and copy the text manually.');
+  await navigator.clipboard.writeText(text); $('status').textContent = label;
+}
+function passResult(p) {
+  const body = panel(p.id);
+  const firstMs = p.calls.map(c => c.ttftMs).filter(Number.isFinite);
+  mark(p.id, `${p.status.toUpperCase()}${firstMs.length ? ` · ${num(Math.min(...firstMs), 'ms TTFT', 0)}` : ''}`);
+  body.replaceChildren(); body.classList.remove('muted');
+  if (p.calls.length) {
+    const measured = p.calls.length === 1 && Number.isFinite(p.calls[0].tokensPerSecond) ? ` · ${num(p.calls[0].tokensPerSecond, ' tok/s')}` : '';
+    body.append(el('p', `${num(p.latencyMs / 1000, 's', 2)} · ${p.calls.length} stream${p.calls.length === 1 ? '' : 's'}${measured}`, 'meta'));
+  }
+  if (p.summary) body.append(el('p', p.summary));
+  for (const warning of [...new Set(p.warnings)]) body.append(el('p', warning, 'warning'));
+  for (const f of [...p.findings, ...p.tests]) {
+    const item = el('section', undefined, 'entry');
+    if (f.severity) item.append(el('span', f.severity, `severity ${f.severity}`));
+    item.append(el('h4', f.title), el('div', `${f.file}:${f.line}`, 'meta'), el('p', f.description));
+    if (f.fix) {
+      if (f.fix.includes('\n')) item.append(el('p', 'Suggested fix'), el('pre', f.fix));
+      else item.append(el('p', `Suggested fix: ${f.fix}`));
+    }
+    if (f.code) {
+      const btn = el('button', 'Copy Test File');
+      btn.addEventListener('click', () => copy(f.code, `Copied ${f.testFile || 'test file'}.`).catch(e => banner(e.message)));
+      item.append(el('div', f.testFile || 'Suggested test', 'meta'), el('pre', f.code), btn);
+      if (f.run) item.append(el('p', `Suggested command: ${f.run}`, 'meta'));
+    }
+    body.append(item);
+  }
+  if (!p.findings.length && !p.tests.length && !p.summary) body.append(el('p', 'No verified items reported.', 'muted'));
+}
+function handle(kind, data) {
+  if (kind === 'error') throw new Error(data.error);
+  if (kind === 'source') coverage(data.source, data.stats);
+  if (kind === 'pass-start') mark(data.id, 'STARTING');
+  if (kind === 'chunk-start') mark(data.id, `CHUNK ${data.chunk}`);
+  if (kind === 'first-token') {
+    mark(data.id, `${num(data.ttftMs, ' ms', 0)} TTFT`);
+    first = Math.min(first, data.ttftMs); $('ttft').textContent = num(first, ' ms', 0);
+  }
+  if (kind === 'pass-finish') passResult(data);
+  if (kind === 'result') {
+    report = data;
+    coverage(data.source, data.stats); setStats(data.telemetry);
+    $('copy-md').disabled = $('save').disabled = false;
+    const problem = data.passes.find(p => p.status === 'failed' || p.status === 'partial');
+    if (problem) banner(`Review incomplete. ${problem.warnings[0] || 'See the pass details.'}`);
+    $('status').textContent = data.telemetry.complete ? 'Live review complete.' : data.keySource === 'offline' ? 'Offline mode · no live inference telemetry.' : 'Review finished with limited coverage.';
+  }
+}
+async function run(input) {
+  if (busy) return;
+  busy = true; report = undefined; first = Infinity; began = performance.now();
+  document.body.classList.add('busy');
+  $('run').textContent = 'Cancel review'; $('copy-md').disabled = $('save').disabled = true;
+  for (const id of ids) { mark(id, 'WAITING'); panel(id).replaceChildren(el('p', 'Waiting for the diff…', 'muted')); }
+  $('coverage').textContent = 'Loading unified diff…'; banner(''); setStats(); $('status').textContent = 'Review running…';
+  timer = setInterval(() => { if (!report) $('wall').textContent = num((performance.now() - began) / 1000, ' s', 2); }, 80);
+  controller = new AbortController();
+  const key = $('key').value.trim();
+  $('key').value = '';
+  try {
+    const response = await fetch('/api/analyze', { method: 'POST', signal: controller.signal,
+      headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream', ...(key ? { 'X-Fireworks-Api-Key': key } : {}) },
+      body: JSON.stringify({ ...input, model: $('model').value, offline: $('offline').checked }) });
+    if (!response.ok) throw new Error((await response.json()).error);
+    const reader = response.body.getReader(), decoder = new TextDecoder();
+    let buffer = '';
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      let end;
+      while ((end = buffer.indexOf('\n\n')) !== -1) {
+        const event = buffer.slice(0, end); buffer = buffer.slice(end + 2);
+        const [type, data] = event.split('\n');
+        if (type?.startsWith('event: ') && data?.startsWith('data: ')) handle(type.slice(7), JSON.parse(data.slice(6)));
+      }
+    }
+    if (!report) throw new Error('Stream ended without a report. Retry the review.');
+  } catch (error) {
+    controller.abort();
+    if (error.name !== 'AbortError') banner(error.message || 'Could not complete the review.');
+    for (const id of ids) if (!panel(id).querySelector('.entry')) mark(id, 'STOPPED');
+    $('status').textContent = error.name === 'AbortError' ? 'Review cancelled.' : 'Review stopped.';
+  } finally { clearInterval(timer); busy = false; document.body.classList.remove('busy'); $('run').textContent = 'Run review →'; }
+}
+$('form').addEventListener('submit', event => {
+  event.preventDefault();
+  if (busy) return controller.abort();
+  const diff = $('raw').value.trimStart(), pr = $('pr').value.trim();
+  if ($('raw-block').open && diff) return run({ diff });
+  if (pr) return run({ pr });
+  banner('Enter a GitHub PR URL, paste a diff, or select a preset.');
+});
+async function exportReport(format) {
+  const r = await fetch('/api/export', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ format, report }) });
+  if (!r.ok) throw new Error((await r.json()).error || 'Export failed.');
+  return r;
+}
+$('copy-md').addEventListener('click', async () => { try { await copy(await (await exportReport('md')).text(), 'Copied Markdown PR comment.'); } catch (e) { banner(e.message); } });
+$('save').addEventListener('click', async () => { try {
+  const href = URL.createObjectURL(await (await exportReport('sarif')).blob());
+  const a = el('a'); a.href = href; a.download = 'patchpulse.sarif'; a.click(); setTimeout(() => URL.revokeObjectURL(href), 1000);
+  $('status').textContent = 'SARIF downloaded.';
+} catch (e) { banner(e.message); } });
+async function boot() {
+  const health = await (await fetch('/api/health')).json();
+  $('connection').textContent = health.nexusConnected ? 'Fireworks Nexus Connected' : health.connected ? 'Fireworks environment key found' : 'Offline · key optional for previews';
+  $('connection').classList.toggle('connected', health.connected);
+  $('key-block').open = !health.connected;
+  $('model').replaceChildren(...health.models.map(m => new Option(m.name, m.id))); $('model').value = health.defaultModel;
+  const { samples } = await (await fetch('/api/samples')).json();
+  for (const sample of samples) {
+    const btn = el('button', sample.name, 'preset'); btn.type = 'button'; btn.append(el('span', sample.detail));
+    btn.addEventListener('click', () => run({ sample: sample.id, live: !$('offline').checked })); $('presets').append(btn);
+  }
+}
+boot().catch(() => banner('Could not load the cockpit configuration. Reload and retry.'));
+</script></body></html>
