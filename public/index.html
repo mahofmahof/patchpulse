@@ -15,8 +15,8 @@
 }
 * { box-sizing:border-box; }
 [hidden] { display:none!important; }
-body { margin:0; color:var(--ink); background-color:var(--bg); background-image:radial-gradient(#26303c 0.7px,transparent 0.7px); background-size:20px 20px; font:14px/1.5 system-ui,sans-serif; font-variant-numeric:tabular-nums; }
-.wrap { width:min(1376px,calc(100% - 96px)); margin-inline:auto; }
+body { margin:0; color:var(--ink); background-color:var(--bg); background-image:radial-gradient(#26303c 0.7px,transparent 0.7px); background-size:20px 20px; font:16px/1.6 system-ui,sans-serif; font-variant-numeric:tabular-nums; }
+.wrap { width:min(1240px,calc(100% - 48px)); margin-inline:auto; }
 .mono,.tag,.connection,.section-index,.eyebrow,.status,.preset small,.field label,.stats,.meta,.pass small,.severity,.summary-strip,.race,.timeline,code,pre { font-family:var(--mono); }
 button,input,select,textarea { font:inherit; color:inherit; border:1px solid var(--edge); border-radius:0; background:var(--inset); min-width:0; }
 button,select,summary { cursor:pointer; }
@@ -172,16 +172,29 @@ pre { margin:.45rem 0; max-height:17rem; overflow:auto; padding:.58rem; font-siz
 .telemetry { grid-template-columns:1fr; }
 .timeline-card { display:none; }
 .summary-strip { display:none; }
-.race-body { padding:.65rem .85rem; gap:.55rem; }
+.race-body { padding:.85rem 1rem; gap:.75rem; }
 .stats { grid-template-columns:repeat(4, minmax(0, 1fr)); }
-.term { margin:1rem 0 0; background:#07090c; border:1px solid var(--edge); }
-.term-head { display:flex; align-items:center; justify-content:space-between; gap:.75rem; padding:.45rem .85rem; background:#0d1117; border-bottom:1px solid var(--edge); font:600 .7rem/1 var(--mono); letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
+.stats dd { font-size:1.55rem; }
+.tabs { display:flex; gap:.45rem; flex-wrap:wrap; margin:.9rem 0 .85rem; border-bottom:1px solid var(--edge); padding-bottom:.65rem; }
+.tab-btn { display:inline-flex; align-items:center; gap:.55rem; padding:.62rem 1.05rem; font:600 .88rem/1 var(--mono); background:var(--surface); border:1px solid var(--edge); color:var(--muted); }
+.tab-btn[aria-selected="true"] { background:#1c1410; border-color:var(--orange); color:var(--ink); }
+.tab-btn .tab-badge { font-size:.75rem; padding:.14rem .42rem; background:#1c232d; color:var(--mint); }
+.panels { grid-template-columns:1fr !important; }
+.pass { min-height:220px; padding:1.25rem 1.4rem; font-size:1rem; }
+.pass:not(.is-active) { display:none; }
+.pass h3 { font-size:1.15rem; }
+.pass .entry { padding:1rem 1.1rem; }
+.pass .entry h4 { font-size:1.05rem; }
+.pass pre { font-size:13.5px; line-height:1.55; padding:.9rem 1rem; }
+.term { margin:0; background:#07090c; border:1px solid var(--edge); }
+.term:not(.is-active) { display:none; }
+.term-head { display:flex; align-items:center; justify-content:space-between; gap:.75rem; padding:.55rem .95rem; background:#0d1117; border-bottom:1px solid var(--edge); font:600 .78rem/1 var(--mono); letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
 .term-dots { display:flex; align-items:center; gap:.4rem; }
-.term-dots i { display:inline-block; width:8px; height:8px; border-radius:50%; background:#2a3340; }
+.term-dots i { display:inline-block; width:9px; height:9px; border-radius:50%; background:#2a3340; }
 .term-dots i:first-child { background:#ff5a1f; }
 .term-dots i:nth-child(2) { background:#f59e0b; }
 .term-dots i:nth-child(3) { background:#10b981; }
-.term-body { margin:0; padding:.75rem .95rem; max-height:170px; overflow:auto; font:12px/1.55 var(--mono); color:#cbd5e1; white-space:pre-wrap; word-break:break-word; }
+.term-body { margin:0; padding:1rem 1.15rem; min-height:220px; max-height:360px; overflow:auto; font:13.5px/1.65 var(--mono); color:#cbd5e1; white-space:pre-wrap; word-break:break-word; }
 @media(max-width:760px) { .stats { grid-template-columns:repeat(2, minmax(0, 1fr)); } }
 .term-line { display:block; }
 .term-ts { color:#64748b; margin-right:.55rem; }
@@ -252,7 +265,7 @@ footer { background:var(--bg); color:var(--quiet); border-top:1px solid var(--ed
       <p class="cap-note timeline-note">Shared start · elapsed time per pass</p>
     </div>
     <div class="surface">
-      <div class="cap"><h2>Run metrics</h2><span class="cap-note">FIREWORKS ULTRA-FAST</span></div>
+      <div class="cap"><h2><span class="section-index">03 //</span> Run metrics</h2><span class="cap-note">FIREWORKS ULTRA-FAST</span></div>
       <dl class="stats">
         <div><dt>Wall time</dt><dd id="wall">—</dd><small id="speedup">Three independent passes</small></div>
         <div><dt>Aggregate speed</dt><dd id="rate">—</dd><small id="tokens">Provider-reported output</small></div>
@@ -265,21 +278,27 @@ footer { background:var(--bg); color:var(--quiet); border-top:1px solid var(--ed
   <div class="summary-strip" aria-label="Jump to review results">
     <button id="jump-security" title="Jump to critical or high security findings" disabled><strong id="high-count" data-empty>—</strong> Critical/High</button><button id="jump-invariants" disabled><strong id="invariant-count" data-empty>—</strong> Invariants</button><button id="jump-tests" disabled><strong id="test-count" data-empty>—</strong> Generated Tests</button>
   </div>
+  <div class="tabs" role="tablist" aria-label="Review tabs">
+    <button type="button" class="tab-btn" role="tab" data-tab="security" aria-selected="true">01 Security <span class="tab-badge" id="tb-security">0</span></button>
+    <button type="button" class="tab-btn" role="tab" data-tab="invariants" aria-selected="false">02 Invariants <span class="tab-badge" id="tb-invariants">0</span></button>
+    <button type="button" class="tab-btn" role="tab" data-tab="tests" aria-selected="false">03 Missing Tests <span class="tab-badge" id="tb-tests">0</span></button>
+    <button type="button" class="tab-btn" role="tab" data-tab="terminal" aria-selected="false">Live Terminal</button>
+  </div>
   <section class="panels" aria-label="Review passes">
-    <article class="pass" id="security" tabindex="-1"><header><h3><span class="channel">01</span>Security</h3><small>READY</small></header><div class="pass-body muted">Authorization, trust boundaries, and corrective changes.</div></article>
+    <article class="pass is-active" id="security" tabindex="-1"><header><h3><span class="channel">01</span>Security</h3><small>READY</small></header><div class="pass-body muted">Authorization, trust boundaries, and corrective changes.</div></article>
     <article class="pass" id="invariants" tabindex="-1"><header><h3><span class="channel">02</span>Invariants</h3><small>READY</small></header><div class="pass-body muted">State transitions, broken assumptions, and edge cases.</div></article>
     <article class="pass" id="tests" tabindex="-1"><header><h3><span class="channel">03</span>Missing Tests</h3><small>READY</small></header><div class="pass-body muted">Coverage gaps and copyable suggestions when setup is visible.</div></article>
   </section>
-  <section class="surface diff-view" id="diff-view" aria-labelledby="diff-title" hidden>
-    <div class="cap"><h2 id="diff-title" tabindex="-1">Diff inspector</h2><span class="cap-note">OLD / NEW LINE NUMBERS</span></div>
-    <pre id="diff-lines" tabindex="0" aria-labelledby="diff-title"></pre>
-  </section>
-  <section class="term" aria-label="Live stream terminal">
+  <section class="term" id="terminal-panel" aria-label="Live stream terminal">
     <div class="term-head">
       <span class="term-dots"><i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i><span>LIVE TERMINAL · patchpulse@fireworks-nexus</span></span>
       <button class="aux" type="button" id="term-clear">Clear</button>
     </div>
     <div class="term-body" id="term-log" role="log" aria-live="polite"><span class="term-line"><span class="term-ts">[READY]</span><span class="term-cmd">patchpulse@fireworks-nexus:~$</span> awaiting PR URL, diff, or preset <span class="term-cursor" aria-hidden="true"></span></span></div>
+  </section>
+  <section class="surface diff-view" id="diff-view" aria-labelledby="diff-title" hidden>
+    <div class="cap"><h2 id="diff-title" tabindex="-1">Diff inspector</h2><span class="cap-note">OLD / NEW LINE NUMBERS</span></div>
+    <pre id="diff-lines" tabindex="0" aria-labelledby="diff-title"></pre>
   </section>
 </main>
 <footer><div class="wrap">Diff-only, advisory review. Check findings and test suggestions locally before merging. Live reviews send the filtered diff to Fireworks; avoid pasting secrets. The frontier comparison is a reference estimate, not a measured run.</div></footer>
@@ -311,6 +330,19 @@ $('term-clear')?.addEventListener('click', () => {
   const box = $('term-log'); if (!box) return;
   box.replaceChildren(); termWrite('terminal cleared · ready', 'term-ok');
 });
+function selectTab(name) {
+  for (const btn of document.querySelectorAll('.tab-btn')) btn.setAttribute('aria-selected', String(btn.dataset.tab === name));
+  for (const id of ids) $(id).classList.toggle('is-active', id === name);
+  $('terminal-panel')?.classList.toggle('is-active', name === 'terminal');
+}
+for (const btn of document.querySelectorAll('.tab-btn')) btn.addEventListener('click', () => selectTab(btn.dataset.tab));
+function syncTabBadges() {
+  for (const id of ids) {
+    const p = finished.get(id);
+    const b = $(`tb-${id}`);
+    if (b) b.textContent = p ? String((p.findings?.length || 0) + (p.tests?.length || 0)) : '0';
+  }
+}
 const svg = (tag, attrs = {}) => {
   const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
   for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, value);
@@ -559,7 +591,7 @@ function handle(kind, data) {
     if (timings.has(data.id) || data.calls.length) timings.set(data.id, { state: data.status, duration: data.latencyMs, ttft: data.calls[0]?.ttftMs ?? timings.get(data.id)?.ttft });
     const count = (data.findings?.length || 0) + (data.tests?.length || 0);
     termWrite(`DONE  pass=${data.id.toUpperCase()} status=${data.status.toUpperCase()} latency=${(data.latencyMs / 1000).toFixed(2)}s items=${count}`, data.status === 'done' ? 'term-ok' : 'term-warn');
-    passResult(data); updateCounts(); drawTimeline(); drawRace();
+    passResult(data); updateCounts(); syncTabBadges(); drawTimeline(); drawRace();
   }
   if (kind === 'result') {
     report = data;
@@ -571,7 +603,7 @@ function handle(kind, data) {
       if (timings.has(p.id) || p.calls.length) timings.set(p.id, { state: p.status, duration: p.latencyMs, ttft: p.calls[0]?.ttftMs ?? timings.get(p.id)?.ttft });
       if (!alreadyRendered) passResult(p);
     }
-    updateCounts(); drawTimeline(performance.now(), true); drawRace(performance.now(), data.telemetry);
+    updateCounts(); syncTabBadges(); drawTimeline(performance.now(), true); drawRace(performance.now(), data.telemetry);
     coverage(data.source, data.stats); setStats(launch !== null || data.telemetry.calls > 0 ? data.telemetry : undefined);
     $('copy-md').disabled = $('save').disabled = false;
     const problem = data.passes.find(p => p.status === 'failed' || p.status === 'partial');
@@ -587,7 +619,7 @@ async function run(input) {
   finished.clear(); timings.clear(); launch = null;
   activeSource = undefined; diffText = ''; diffFiles = new Map(); inputDiff = input.diff || '';
   $('diff-view').hidden = true; $('diff-lines').replaceChildren();
-  updateCounts(); drawTimeline(); drawRace();
+  updateCounts(); syncTabBadges(); drawTimeline(); drawRace();
   $('run').textContent = 'Cancel review'; $('copy-md').disabled = $('save').disabled = true;
   for (const id of ids) { delete $(id).dataset.state; mark(id, 'WAITING'); panel(id).replaceChildren(el('p', 'Waiting for the diff…', 'muted')); }
   $('coverage').textContent = 'Loading unified diff…'; banner(''); setStats(); $('status').textContent = 'Review running…';
